@@ -2940,7 +2940,7 @@
    "vector-databases"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 229
  },
  {
@@ -2953,7 +2953,7 @@
    "prompting-data"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 230
  },
  {
@@ -3316,7 +3316,7 @@
    "databricks"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 258
  },
  {
@@ -3329,7 +3329,7 @@
    "databricks"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 259
  },
  {
@@ -3342,7 +3342,7 @@
    "databricks"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 260
  },
  {
@@ -3715,7 +3715,7 @@
    "availability"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 289
  },
  {
@@ -3728,7 +3728,7 @@
    "kpi-metrics"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 290
  },
  {
@@ -3741,7 +3741,7 @@
    "kpi-metrics"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 291
  },
  {
@@ -4051,7 +4051,7 @@
    "ab-testing"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 315
  },
  {
@@ -4064,7 +4064,7 @@
    "ab-testing"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 316
  },
  {
