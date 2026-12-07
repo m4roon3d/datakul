@@ -2886,6 +2886,306 @@
     0
    ],
    "why": "Queueing with fast queries means too little concurrency, which more clusters solve. A larger size helps when single queries are slow. Auto-stop only affects idle time."
+  },
+  {
+   "id": "dbx-234",
+   "d": "platform",
+   "q": "A notebook's default language is Python, but one cell should run SQL. What is the simplest way?",
+   "opts": [
+    "Start the cell with the %sql magic command",
+    "Create a second notebook with SQL as its default language",
+    "Wrap the query in a Python string and print it",
+    "Change the cluster's default language to SQL"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Magic commands such as %sql, %python, %scala and %md switch the language of a single cell. The notebook's default language stays the same for every other cell."
+  },
+  {
+   "id": "dbx-235",
+   "d": "platform",
+   "q": "Which command shows a Delta table's storage location, number of files and total size?",
+   "opts": [
+    "DESCRIBE DETAIL main.sales.orders",
+    "DESCRIBE HISTORY main.sales.orders",
+    "SHOW COLUMNS IN main.sales.orders",
+    "SHOW GRANTS ON main.sales.orders"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "DESCRIBE DETAIL returns one row of table metadata, including format, location, numFiles and sizeInBytes. DESCRIBE HISTORY lists the table's versions and the operations that made them."
+  },
+  {
+   "id": "dbx-236",
+   "d": "ingest",
+   "q": "Auto Loader must read CSV files whose first line holds the column names. Which options are needed?",
+   "opts": [
+    ".option(\"cloudFiles.format\", \"csv\").option(\"header\", \"true\")",
+    ".option(\"format\", \"csv\").option(\"firstRowNames\", \"true\")",
+    ".option(\"cloudFiles.header\", \"csv\")",
+    ".format(\"csv\").option(\"cloudFiles.skipRows\", \"1\")"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Auto Loader uses format(\"cloudFiles\") and takes the file type from cloudFiles.format. Options of the underlying CSV reader, such as header, are passed as normal options."
+  },
+  {
+   "id": "dbx-237",
+   "d": "ingest",
+   "q": "A Structured Streaming query should read the Kafka topic orders. Which options are required?",
+   "opts": [
+    "kafka.bootstrap.servers and subscribe set to \"orders\"",
+    "path set to the topic name",
+    "cloudFiles.format set to \"kafka\"",
+    "topic and checkpointLocation only"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The Kafka source needs the broker list in kafka.bootstrap.servers and a topic choice, usually subscribe. The checkpoint location belongs to the write side of the query."
+  },
+  {
+   "id": "dbx-238",
+   "d": "ingest",
+   "q": "An engineer wants to look at Parquet files in a volume with a quick SQL query, without creating a table. Which query works?",
+   "opts": [
+    "SELECT * FROM parquet.`/Volumes/main/raw/landing/orders/`",
+    "SELECT * FROM '/Volumes/main/raw/landing/orders/'",
+    "SELECT * FROM volume.parquet('/Volumes/main/raw/landing/orders/')",
+    "LOAD PARQUET '/Volumes/main/raw/landing/orders/'"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Spark SQL can query files directly with the format as a prefix and the path in backticks. read_files is another option that also infers the schema and takes reader options."
+  },
+  {
+   "id": "dbx-239",
+   "d": "ingest",
+   "q": "A streaming write with writeStream.toTable(\"main.bronze.orders\") must be able to restart where it left off after a failure. What must it have?",
+   "opts": [
+    "A checkpointLocation option, unique to this query",
+    "A trigger of once",
+    "The same checkpoint as another stream writing to the same table",
+    "A table property delta.appendOnly = true"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The checkpoint stores the offsets processed and the query's state, so a restart continues without missing or repeating data. Each streaming query needs its own checkpoint; sharing one between queries corrupts progress."
+  },
+  {
+   "id": "dbx-240",
+   "d": "transform",
+   "q": "The column coupon_code is NULL for most orders. What do COUNT(*) and COUNT(coupon_code) return?",
+   "opts": [
+    "COUNT(*) counts every row; COUNT(coupon_code) counts only rows where coupon_code is not NULL",
+    "Both count every row",
+    "Both count only rows where coupon_code is not NULL",
+    "COUNT(coupon_code) counts only the distinct codes"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "COUNT(*) counts rows, while COUNT(column) skips NULLs. To count distinct non-NULL codes you would use COUNT(DISTINCT coupon_code)."
+  },
+  {
+   "id": "dbx-241",
+   "d": "transform",
+   "q": "A bronze STRING column raw holds JSON such as {\"customer\": {\"id\": 42}}. In Databricks SQL, how can you read the id without first defining a schema?",
+   "opts": [
+    "raw:customer.id",
+    "raw.customer.id",
+    "raw['customer']['id'] on the string column",
+    "get_json(raw, 'id')"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The colon operator extracts fields from a JSON string, and the result is a string that you can cast, for example raw:customer.id::INT. Dot notation works on STRUCT columns, not on JSON stored as text."
+  },
+  {
+   "id": "dbx-242",
+   "d": "transform",
+   "q": "Several teams repeat the same price calculation in their SQL. How can it be defined once and governed in Unity Catalog?",
+   "opts": [
+    "CREATE FUNCTION main.util.net_price(price DOUBLE, discount DOUBLE) RETURNS DOUBLE RETURN price * (1 - discount)",
+    "A temporary view in each team's notebook",
+    "A Python variable in a shared notebook",
+    "A comment on the price column"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A SQL user-defined function is stored in a schema, can be granted with EXECUTE and is used like any built-in function. A temporary view only lives in one session."
+  },
+  {
+   "id": "dbx-243",
+   "d": "transform",
+   "q": "A report needs each customer's running total of spend, ordered by order date. Which expression gives it?",
+   "opts": [
+    "SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+    "SUM(amount) GROUP BY customer_id, order_date",
+    "SUM(amount) OVER (ORDER BY customer_id)",
+    "RUNNING_SUM(amount, customer_id)"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A window function keeps every row and adds the sum of all earlier rows for the same customer, up to the current one. GROUP BY collapses rows, and ordering by customer_id alone mixes customers into one running total."
+  },
+  {
+   "id": "dbx-244",
+   "d": "jobs",
+   "q": "A nightly job sometimes hangs for hours on a stuck source. It should be stopped and marked as failed if it runs longer than 2 hours. What do you set?",
+   "opts": [
+    "A timeout on the job or task",
+    "A duration warning notification",
+    "Maximum concurrent runs set to 1",
+    "A retry policy with 3 retries"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A timeout cancels the run when it passes the limit and records it as timed out, so notifications and retries can follow. A duration warning only sends an alert and lets the run continue."
+  },
+  {
+   "id": "dbx-245",
+   "d": "jobs",
+   "q": "A job should run notebooks from the release tag of a remote Git repository, not from a copy in the workspace. How is this set up?",
+   "opts": [
+    "Give the job a Git source with the repository and tag, and point tasks at paths in it",
+    "Export the notebooks as HTML and upload them",
+    "Clone the repository into the driver's local disk in the first task",
+    "Jobs can only run notebooks saved in the workspace"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Jobs can use a remote Git repository as the source for notebook and file tasks, pinned to a branch, tag or commit. Each run checks out that version, so production runs exactly the released code."
+  },
+  {
+   "id": "dbx-246",
+   "d": "jobs",
+   "q": "During a migration, a scheduled job must not run for two days, but its settings and history must stay. What is the simplest step?",
+   "opts": [
+    "Pause the job's schedule, then resume it afterwards",
+    "Delete the job and recreate it later",
+    "Remove all its tasks",
+    "Set its cluster size to zero workers"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A paused schedule keeps the job, its settings and run history, and manual runs still work. Deleting the job loses its history, and changing tasks or clusters makes runs fail instead of skipping them."
+  },
+  {
+   "id": "dbx-247",
+   "d": "gov",
+   "q": "Analysts need a view main.gold.sales_summary built on main.silver.orders, but must not read the silver table directly. Which grants are needed for them?",
+   "opts": [
+    "SELECT on the view, plus USE CATALOG and USE SCHEMA; the view's owner must be able to read the silver table",
+    "SELECT on both the view and main.silver.orders",
+    "MODIFY on the view",
+    "Ownership of the view"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "In Unity Catalog the owner's access to the underlying table is used when the view runs, so readers only need SELECT on the view and the usual USE privileges. This lets a view expose a safe subset of a table."
+  },
+  {
+   "id": "dbx-248",
+   "d": "gov",
+   "q": "An auditor wants a list of every table in the catalog main with its owner, using SQL. Where is this?",
+   "opts": [
+    "main.information_schema.tables",
+    "DESCRIBE HISTORY on the catalog",
+    "The cluster's Spark UI",
+    "system.billing.usage"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Every catalog has an information_schema with views such as tables, columns and table_privileges, filtered to what the user may see. system.information_schema covers all catalogs in the metastore."
+  },
+  {
+   "id": "dbx-249",
+   "d": "gov",
+   "q": "A notebook needs an API key to call a vendor service. How should it get the key?",
+   "opts": [
+    "Store it in a secret scope and read it with dbutils.secrets.get",
+    "Hard-code it in the first cell and clear the output",
+    "Save it in a Delta table that only the team can read",
+    "Put it in the notebook's name"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Secrets are stored in secret scopes with their own access control, and Databricks redacts secret values printed in notebook output. Keys written in code end up in revision history and Git."
+  },
+  {
+   "id": "dbx-250",
+   "d": "cicd",
+   "q": "A bundle's job uses a Python wheel built from the project's own code. How can bundle deploy build and upload the wheel automatically?",
+   "opts": [
+    "Define it under the artifacts mapping in databricks.yml and reference it as a library in the task",
+    "Build it by hand and email it to the workspace admin",
+    "Put the .whl file in the job's description",
+    "Bundles cannot deploy Python code"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The artifacts mapping tells the bundle how to build the wheel, and bundle deploy uploads the result to the workspace. Tasks then reference it as a library, so code and job settings deploy together."
+  },
+  {
+   "id": "dbx-251",
+   "d": "cicd",
+   "q": "A GitHub Actions workflow must run databricks bundle deploy. What is the usual way to install the Databricks CLI in the workflow?",
+   "opts": [
+    "Use the databricks/setup-cli action as a step",
+    "Copy the CLI from a developer's laptop into the repository",
+    "Run the deploy from a notebook instead",
+    "Install it from the Databricks workspace UI"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The databricks/setup-cli action installs the CLI on the runner. The workflow then authenticates, ideally as a service principal, and runs bundle validate and deploy for the target."
+  },
+  {
+   "id": "dbx-252",
+   "d": "tune",
+   "q": "On classic compute, a job reads the same large Delta table several times and later reads are faster. Which feature explains this?",
+   "opts": [
+    "The disk cache, which keeps copies of remote data files on the workers' local disks",
+    "The query result cache of a SQL warehouse",
+    "Delta time travel",
+    "Auto compaction"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The disk cache stores copies of remote Parquet data on local storage of the workers, so repeated reads skip cloud storage. It is used automatically on supported instance types."
+  },
+  {
+   "id": "dbx-253",
+   "d": "tune",
+   "q": "A dashboard reruns the same query on a SQL warehouse and gets results almost instantly when the tables have not changed. Why?",
+   "opts": [
+    "The query result cache returned the earlier result",
+    "Photon compiles the query into a file",
+    "The warehouse keeps every table in memory",
+    "Liquid clustering stored the answer"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "SQL warehouses cache query results and return them for identical queries while the underlying tables are unchanged. Any change to the data makes the cached result invalid."
   }
  ]
 }
