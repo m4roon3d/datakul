@@ -159,6 +159,7 @@ label.f small{font-weight:400;color:var(--muted)}
       <button type="button" data-tab="certq" aria-pressed="false">Certification questions</button>
       <button type="button" data-tab="videos" aria-pressed="false">Video quests</button>
       <button type="button" data-tab="status" aria-pressed="false">AI status</button>
+      <button type="button" data-tab="agents" aria-pressed="false">AI agents</button>
     </div>
     <div class="grid" id="queueGrid">
       <div class="list" id="list"></div>
@@ -167,6 +168,7 @@ label.f small{font-weight:400;color:var(--muted)}
     <div id="statusView" hidden></div>
     <div id="certqView" hidden></div>
     <div id="videosView" hidden></div>
+    <div id="agentsView" hidden></div>
   </main>
 </div>
 
@@ -356,7 +358,8 @@ async function act(what) {
 }
 function setTab(t) {
   tab = t; document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === t));
-  $("#queueGrid").hidden = t === "status" || t === "certq" || t === "videos"; $("#statusView").hidden = t !== "status"; $("#certqView").hidden = t !== "certq"; $("#videosView").hidden = t !== "videos";
+  $("#queueGrid").hidden = t === "status" || t === "certq" || t === "videos" || t === "agents"; $("#statusView").hidden = t !== "status"; $("#certqView").hidden = t !== "certq"; $("#videosView").hidden = t !== "videos"; $("#agentsView").hidden = t !== "agents";
+  if (t === "agents") loadAgents();
   if (t === "status") loadStatus();
   if (t === "certq") loadCertq();
   if (t === "videos") loadVideos();
@@ -472,6 +475,37 @@ async function loadCertq() {
   }));
 }
 
+/* ---- AI agents: switch each on or off, set its daily runs per learner, and see smart routing at work ---- */
+async function loadAgents() {
+  const v = $("#agentsView");
+  v.innerHTML = `<p class="muted">Loading…</p>`;
+  let o;
+  try { o = await api("agents"); } catch (e) { if (e.message !== "unauthorised") v.innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; return; }
+  if (o.error) { v.innerHTML = `<p class="msg bad">${esc(o.error)}</p>`; return; }
+  const s = o.settings;
+  v.innerHTML = `
+    <div class="st-sec"><h2>AI agents</h2>
+      <p>Agents take several AI steps per run (an interview is up to 16), so each has a daily number of runs per learner. Signed-in learners are counted by account; everyone else by a one-way code made from their address and the date. Only counts are kept, for 30 days, never what learners type.</p>
+      <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="agSign" ${s.signedIn ? "checked" : ""} ${o.accounts ? "" : "disabled"}> Only signed-in learners can use agents${o.accounts ? "" : " (sign-in is off, so this does nothing yet)"}</label>
+      <div class="st-wrap"><table class="st-table"><thead><tr><th>Agent</th><th>On</th><th>Runs per learner a day</th><th>Runs today</th><th>Learners today</th><th>AI calls today</th></tr></thead><tbody>
+      ${o.agents.map((a) => `<tr><td>${esc(a.label)}<br><small class="muted">up to ${a.maxSteps} AI calls a run</small></td><td><input type="checkbox" data-agon="${a.id}" ${a.on ? "checked" : ""} aria-label="${esc(a.label)} on"></td>
+        <td><select data-agn="${a.id}" aria-label="${esc(a.label)} runs a day">${[1, 2, 3, 5, 8, 10, 15, 20, 30].map((n) => `<option ${n === a.daily ? "selected" : ""}>${n}</option>`).join("")}${[1, 2, 3, 5, 8, 10, 15, 20, 30].includes(a.daily) ? "" : `<option selected>${a.daily}</option>`}</select></td>
+        <td>${fmt(a.runs)}</td><td>${fmt(a.people)}</td><td>${fmt(a.steps)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" id="agMsg" role="status" style="font-size:13px">Last 7 days: ${o.week.length ? o.week.map((w) => `${w.day.slice(5)} ${w.runs} runs`).join(" · ") : "no runs yet"}.</p>
+    </div>
+    <div class="st-sec"><h2>Smart routing</h2>
+      <p>Every answer, agent step and nightly job tries models in order. A model "rests" when it said it was busy in the last 10 minutes, has used 95% of its known free requests today, or reports 10 or fewer left. Resting models go to the back of the queue, and their sister models at the same provider (each Groq model has its own allowance) are tried first.</p>
+      ${o.resting.length ? `<div class="st-wrap"><table class="st-table"><thead><tr><th>Resting now</th><th>Why</th></tr></thead><tbody>${o.resting.map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.why || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No model is resting. Everything is in its normal order.</p>`}
+    </div>`;
+  const save = async (patch) => {
+    try { await api("agents", patch); await loadAgents(); }
+    catch (e) { $("#agMsg").textContent = "Couldn't save: " + e.message; }
+  };
+  $("#agSign").onchange = (e) => save({ signedIn: e.target.checked });
+  v.querySelectorAll("[data-agon]").forEach((b) => (b.onchange = () => save({ a: { [b.dataset.agon]: { on: b.checked } } })));
+  v.querySelectorAll("[data-agn]").forEach((b) => (b.onchange = () => save({ a: { [b.dataset.agn]: { daily: +b.value } } })));
+}
+
 /* ---- video quests: paste a public YouTube link, Gemini splits it into parts with a quick check, you publish it ---- */
 const VSTATE = { draft: "Draft: check it, then publish", live: "Live in the app", hidden: "Hidden from learners", failed: "Analysis failed" };
 const clockOf = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
@@ -525,7 +559,7 @@ async function loadVideos(note) {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tab]"); if (t) { setTab(t.dataset.tab); openId = null; if (tab !== "status" && tab !== "certq" && tab !== "videos") renderList(); return; }
+  const t = e.target.closest("[data-tab]"); if (t) { setTab(t.dataset.tab); openId = null; if (tab !== "status" && tab !== "certq" && tab !== "videos" && tab !== "agents") renderList(); return; }
   const it = e.target.closest(".item[data-id]"); if (it) { openId = +it.dataset.id; renderList(); return; }
   const d = e.target.closest("[data-do]"); if (d) { act(d.dataset.do); return; }
   const ap = e.target.closest("[data-addpt]"); if (ap) { const box = $(`#q${ap.dataset.addpt}-pts`); box.insertAdjacentHTML("beforeend", ptRow(+ap.dataset.addpt, box.children.length, { t: "", k: [] })); return; }

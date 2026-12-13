@@ -7,7 +7,7 @@ short answers, no jargon).
 ## Layout
 
 - `web/`: the app, served as static files. Menu: top bar with a Practice drop-down on desktop, bottom bar with a raised Ask button on phones (`tests/nav.py`). Scripts load in this order: config.js, library.js, community.js, problems.js,
-  diagrams.js, app.js, pyrunner.js, practice.js, quests.js, jobsim.js, videos.js, exam.js, pwa.js (install, offline, shortcuts). `sw.js` is the
+  diagrams.js, app.js, pyrunner.js, practice.js, quests.js, jobsim.js, videos.js, exam.js, agents.js, pwa.js (install, offline, shortcuts). `sw.js` is the
   offline service worker (network first; bump `CACHE` if the saved-file strategy changes) and `manifest.webmanifest` the install details. `admin.html` is the community review page.
 - `web/library.js`: the concepts (`C`) and interview questions (`Q`), 225 and 420 as of 28 Oct 2026 and growing weekly.
   Content is written in `content/batches/batchNN.py`, checked with `node content/validate_batch.js <batch.json>` and merged
@@ -16,6 +16,19 @@ short answers, no jargon).
   `docs/weekly-content.md`.
 - `web/jobsim.js`: the job simulator (Practice → Job sim, `#sim`): one fictional company per path, five tickets (Mon to Fri) each with a colleague's message, an attachment, key points in the interview grader's format and a senior's reply. 60% clears a day (+40 XP once), a full week +100 XP and the "Week one survived" badge. Progress in `dp_sim` (synced). The colleague's AI review is gateway mode `simreview`. `tests/jobsim.mjs` checks every senior reply earns all its points and vague replies don't. Companies are made up; keep them so.
 - `web/videos.js` and `worker/src/video.js` (migration 0006): video quests (Practice → Videos, `#video`). The owner pastes a public YouTube link on the review page's Video quests tab; Gemini gets the video by URL (native `generateContent`, `file_data`, low media resolution) and returns parts with points and 2 questions each; it's saved as a draft, published by the owner, served at `/api/videos`. Two right answers clear a part (+15 XP), the whole video +50 XP and the "Video learner" badge. Progress in `dp_vq` (synced). Tests: `tests/video.mjs`, `tests/video_ui.py` (the test server seeds one live video from `tests/videofixture.mjs`).
+- `web/agents.js` and `worker/src/agents.js` (migration 0007): AI agents. The gateway runs one model step per call
+  (`POST /api/agent`, checks every reply's shape, one repair retry); the app runs the tools. Live mock interviewer
+  (Practice → Interview: bank questions, one follow-up on weak answers, scorecard, +30 XP, `dp_live`), bug finder
+  (a coding problem: up to 3 read-only test queries or test inputs, then one hint; never the solution), study coach
+  (Quests home: plans the rest of the week from offered items only, `dp_plan`), job sim follow-ups (the colleague
+  pushes back, up to 2 rounds, +15 XP each, `sim.fu`), gap finder (Edit target: job description → library topics,
+  gaps as side quests, `dp_jd`). Each agent has a daily run limit per learner and a step limit per run; the owner
+  switches agents and limits on the review page's AI agents tab. `agent_runs` keeps counts only (hashed learner id),
+  30 days. Tests: `tests/agents.mjs`, `tests/agents_ui.py` (scripted replies in `tests/agentfixture.mjs`; the bug
+  finder part needs `SQLJS_FILE` or sql.js in /tmp/sqljs).
+- Smart routing (`routePlan` in `worker/src/index.js`, `restingModels` in `worker/src/usage.js`): a model that said
+  busy in the last 10 minutes, used 95% of its known free requests, or reports 10 or fewer left goes to the back,
+  and its sister models at the same provider are tried first. Applies to Ask, agents and nightly jobs.
 - `web/certs.js` (generated) and `web/exam.js`: exam prep, its own top-level section (Certifications). Question banks are written in
   `content/certs/*.py` (original questions only, from the public exam guide; never real exam content), checked and built
   with `node content/build_certs.mjs`. Readiness = last 10 answers per exam section, ready at 8+ answered and 75%+.
@@ -45,8 +58,8 @@ short answers, no jargon).
 ## Commands
 
 - Tests: `node --no-warnings tests/gateway.mjs`, `node --no-warnings tests/layer2.mjs`,
-  `node --no-warnings tests/status.mjs`, `node --no-warnings tests/cache.mjs`, `node --no-warnings tests/jobsim.mjs`, `node --no-warnings tests/video.mjs`, then `node tests/l2server.mjs 8788 &` and `python3 tests/l2ui.py`,
-  `tests/themes.py`, `tests/teach.py`, `tests/status_ui.py`, `tests/exam.py`, `tests/pwa.py`, `tests/account_ui.py`, `tests/nav.py`, `tests/motion.py`, `tests/cache_ui.py`, `tests/jobsim_ui.py`, `tests/video_ui.py`; also `node --no-warnings tests/accounts.mjs` and `tests/certq.mjs`.
+  `node --no-warnings tests/status.mjs`, `node --no-warnings tests/cache.mjs`, `node --no-warnings tests/jobsim.mjs`, `node --no-warnings tests/video.mjs`, `node --no-warnings tests/agents.mjs`, then `node tests/l2server.mjs 8788 &` and `python3 tests/l2ui.py`,
+  `tests/themes.py`, `tests/teach.py`, `tests/status_ui.py`, `tests/exam.py`, `tests/pwa.py`, `tests/account_ui.py`, `tests/nav.py`, `tests/motion.py`, `tests/cache_ui.py`, `tests/jobsim_ui.py`, `tests/video_ui.py`, `tests/agents_ui.py`; also `node --no-warnings tests/accounts.mjs` and `tests/certq.mjs`.
 - After changing the grader in `web/app.js`: `node tools/sync-grader.mjs`.
 - Every interview question needs a model answer `a` that earns all its key points (`tests/teach.py` checks it); add
   answers to existing questions with `node content/add_model_answers.mjs <answers.json>`.

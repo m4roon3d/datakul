@@ -313,7 +313,7 @@ function pathHTML(ch, nq) {
   return nodes.map((n, k) => (k ? `<span class="pl${nodes[k - 1].done ? " done" : ""}"></span>` : "") + n.html).join("");
 }
 function sideQuests(ch) {
-  const out = [];
+  const out = typeof jdSide === "function" ? jdSide(ch) : [];
   Object.entries(QS.int).filter(([id]) => CM[id] && !questState(id).done && !ch.ids.includes(id)).sort((a, b) => b[1] - a[1]).slice(0, 2)
     .forEach(([id, n]) => out.push(`<button class="sq" type="button" ${act({ a: "qstep", id })}><i class="tdot" style="background:var(--${CM[id].t})"></i><span><b>${esc(CM[id].title)}</b><small>You asked about this ${n === 1 ? "once" : n + " times"} · side quest</small></span>${ARR}</button>`));
   C.filter((c) => c.cm && c.t === pathTrack() && !seen.has(c.id) && !ch.ids.includes(c.id)).slice(-1)
@@ -355,6 +355,7 @@ function renderQuests() {
   $("#questBoard").innerHTML = `<div class="qmain">
     <div class="hello"><span class="eyebrow"><label for="qPath" class="sr">Career path</label><select id="qPath" class="pathsel">${Object.entries(RN).map(([k, v]) => `<option value="${k}" ${k === t ? "selected" : ""}>${v} path</option>`).join("")}</select> · Chapter ${ch.i + 1} of ${chs.length}</span><h1>${greeting()}</h1></div>
     ${continueCard(ch, nq)}
+    ${typeof planCard === "function" ? planCard() : ""}
     ${due.length ? `<div class="questcta"><span>${due.length} topic${due.length > 1 ? "s" : ""} due for review. A quick answer keeps ${due.length > 1 ? "them" : "it"} fresh · +15 XP</span><button class="btn" type="button" ${act({ a: "qreview", id: due[0] })}>Review now</button></div>` : ""}
     <div id="qMsg"></div>
     <div class="sech"><h3>Chapter ${ch.i + 1} · ${esc(clean(ch.mod))}</h3><span class="muted">${ch.done} of ${ch.ids.length} quests</span></div>

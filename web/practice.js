@@ -111,6 +111,7 @@ async function renderProblem(id) {
           ${isSql || canRunPy ? `<button class="btn quiet" type="button" id="pRun">Run</button><button class="btn" type="button" id="pSubmit">Submit</button>` : ""}
           ${!isSql && !canRunPy && aiOn() ? `<button class="btn" type="button" id="pAiCheck">Check with AI</button>` : ""}
           ${(isSql || canRunPy) && aiOn() ? `<button class="ghostlink" type="button" id="pAiReview">Ask AI to review</button>` : ""}
+          ${(isSql || canRunPy) && typeof agentReady === "function" && agentReady("debug") ? `<button class="ghostlink" type="button" id="pBug">Find my bug</button>` : ""}
           <button class="ghostlink" type="button" id="pHint">Hint</button>
           <button class="ghostlink" type="button" id="pSol">Show solution</button>
         </div>
@@ -125,6 +126,7 @@ async function renderProblem(id) {
       <div id="pSolution"></div>
     </div>`;
   renderHints(p);
+  if ($("#pBug")) $("#pBug").onclick = () => findBug(p);
   const ed = $("#pcode");
   ed.addEventListener("input", () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { pState(id).code = ed.value; pSave(); }, 400); });
   ed.addEventListener("keydown", (e) => {
