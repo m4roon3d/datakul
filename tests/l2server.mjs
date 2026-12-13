@@ -9,7 +9,7 @@ import worker from "../worker/src/index.js";
 
 const PORT = +(process.argv[2] || 8788), WEB = new URL("../web/", import.meta.url).pathname;
 const DB = new D1Mock();
-for (const f of ["0001_init.sql", "0002_usage.sql", "0003_accounts.sql", "0004_cert_questions.sql", "0005_answer_cache.sql", "0006_videos.sql"]) await DB.exec(readFileSync(new URL("../worker/migrations/" + f, import.meta.url), "utf8"));
+for (const f of ["0001_init.sql", "0002_usage.sql", "0003_accounts.sql", "0004_cert_questions.sql", "0005_answer_cache.sql", "0006_videos.sql", "0007_agents.sql"]) await DB.exec(readFileSync(new URL("../worker/migrations/" + f, import.meta.url), "utf8"));
 // one published video quest, as if the owner had analysed and published it
 { const { sampleVideo } = await import("./videofixture.mjs"); const { normalizeVideo } = await import("../worker/src/video.js"); const v = normalizeVideo(sampleVideo(), "dQw4w9WgXcQ").video, t = Date.now();
   await DB.prepare("INSERT INTO video (id, url, status, data, model, created, updated) VALUES (?, ?, 'live', ?, 'test', ?, ?)").bind(v.id, v.url, JSON.stringify(v), t, t).run(); }
@@ -27,6 +27,8 @@ globalThis.fetch = async (url, init) => {
   if (String(url).includes("googleapis.com/oauth2/v3/certs")) return new Response(JSON.stringify({ keys: [JWK] }), { status: 200 });
   const body = JSON.parse(init.body), sys = body.messages[0].content;
   if (sys.includes("You write one new entry for Datakul")) return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }), { status: 200 });
+  const ag = sys.match(/^Datakul agent: (\w+)\./);
+  if (ag) { const { agentReply } = await import("./agentfixture.mjs"); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(agentReply(ag[1], body.messages)) } }], usage: { prompt_tokens: 50, completion_tokens: 40 } }), { status: 200 }); }
   if (!body.stream) return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }], usage: { prompt_tokens: 12, completion_tokens: 2 } }), { status: 200, headers: { "x-ratelimit-remaining-requests": "990" } });
   const t = sys.includes("short study card") ? JSON.stringify({ title: "Vector search basics", takeaway: "Vector search finds the nearest embeddings to a query.", example: "A bot finds similar help articles.", check: "Why is approximate search used?", points: [{ t: "Speed over exact recall", k: ["speed", "approximate", "fast"] }, { t: "Index such as HNSW", k: ["hnsw", "index", "graph"] }] }) : "**Vector databases** store embeddings and find the nearest ones fast.";
   return new Response(sse(t), { status: 200 });

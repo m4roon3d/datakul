@@ -198,6 +198,7 @@ async function loadProviders() {
     }
   } catch (e) { gwState = "down"; }
   renderEngineLine();
+  if (typeof agentsRefresh === "function") agentsRefresh();
 }
 async function streamChat(payload, onText) {
   const r = await fetch(GW + "/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });

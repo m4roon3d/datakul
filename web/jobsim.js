@@ -361,6 +361,7 @@ function simResult(g, d) {
     <p class="muted" style="font-size:13.5px">${g.pct >= SIM_PASS ? `Day cleared. ${esc(d.from.split(" ")[0])} has what they need.` : `Not quite: cover the missing points and send it again.`} Quick check looks for the key ideas, so a good reply in unusual words can score lower.</p>
     ${aiOn() ? `<div class="acts"><button class="btn quiet" type="button" id="simReview">Ask ${esc(d.from.split(" ")[0])} for feedback</button></div>` : ""}
     <div id="simAI"></div>
+    ${typeof simThreadBtn === "function" ? simThreadBtn(d) : ""}
   </div>`;
 }
 

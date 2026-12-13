@@ -132,3 +132,30 @@ export async function pruneUsage(env, days = 90) {
   if (!env.DB) return;
   try { await env.DB.prepare("DELETE FROM usage WHERE ts < ?").bind(Date.now() - days * 86400000).run(); } catch {}
 }
+
+// Smart routing: which models should rest for now. A model rests when it said it was busy (HTTP 429) in the last
+// 10 minutes with no success since, when it has used 95% of its known free daily requests, or when the provider says it
+// has 10 or fewer requests left (seen in the last hour). Checked at most once a minute per gateway copy.
+let restMemo = { at: 0, set: new Set(), why: {} };
+export const clearResting = () => { restMemo = { at: 0, set: new Set(), why: {} }; };
+export async function restingModels(env) {
+  if (!env.DB) return restMemo;
+  const t = Date.now();
+  if (restMemo.at && t - restMemo.at < 60000) return restMemo;
+  const why = {};
+  try {
+    const rows = (await env.DB.prepare(`SELECT provider, model, COUNT(*) AS n, MAX(CASE WHEN status = 429 THEN ts END) AS busy,
+      MAX(CASE WHEN ok = 1 THEN ts END) AS good FROM usage WHERE day = ? GROUP BY provider, model`).bind(DAY()).all()).results || [];
+    for (const r of rows) {
+      const k = r.provider + "|" + r.model, lim = FREE_LIMITS[k];
+      if (r.busy && t - r.busy < 10 * 60000 && (!r.good || r.good < r.busy)) why[k] = "said it was busy in the last 10 minutes";
+      else if (lim && lim.req && r.n >= lim.req * 0.95) why[k] = `has used ${r.n} of about ${lim.req} free requests today`;
+    }
+    const rl = (await env.DB.prepare("SELECT provider, model, rl_req, ts FROM usage WHERE day = ? AND ts > ? AND rl_req IS NOT NULL ORDER BY ts DESC LIMIT 60").bind(DAY(), t - 3600000).all()).results || [];
+    const latest = new Map();
+    rl.forEach((r) => { const k = r.provider + "|" + r.model; if (!latest.has(k)) latest.set(k, r.rl_req); });
+    latest.forEach((left, k) => { if (left <= 10 && !why[k]) why[k] = `has ${left} requests left on its free allowance`; });
+  } catch (e) { /* usage table missing: route as normal */ }
+  restMemo = { at: t, set: new Set(Object.keys(why)), why };
+  return restMemo;
+}

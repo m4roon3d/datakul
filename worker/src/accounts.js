@@ -51,7 +51,7 @@ export async function verifyGoogleToken(credential, env, now = Date.now()) {
   return claims;
 }
 
-async function sessionUser(request, env) {
+export async function sessionUser(request, env) {
   const h = request.headers.get("authorization") || "";
   const tok = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!tok || tok.length < 20) return null;

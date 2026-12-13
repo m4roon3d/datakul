@@ -8,7 +8,8 @@ import { runCertJob } from "./certq.js";
 import { handleVideos } from "./video.js";
 import { handleAccounts, userStats, pruneSessions } from "./accounts.js";
 import { cacheable, cacheKey, getCached, noteHit, replay, capture, pruneCache, cacheStatus, clearCache } from "./cache.js";
-import { logUsage, meteredStream, promptTokens, rateHeaders, usageStatus, setMeta, pruneUsage } from "./usage.js";
+import { logUsage, meteredStream, promptTokens, rateHeaders, usageStatus, setMeta, pruneUsage, restingModels } from "./usage.js";
+import { handleAgents, pruneRuns } from "./agents.js";
 
 const PROVIDERS = {
   groq: {
@@ -117,6 +118,21 @@ const clip = (s, n) => String(s ?? "").slice(0, n);
 
 function configured(env) {
   return Object.entries(PROVIDERS).filter(([, p]) => (p.binding ? env.AI : env[p.keyName]));
+}
+
+// Smart routing: the order to try models in. A model that is "resting" (it said it was busy in the last few minutes, or
+// has nearly used its free daily allowance) moves to the back, and its sibling models at the same provider (each with its
+// own allowance, like Groq's three) are tried first. Resting models stay at the end as a last resort.
+export function routePlan(order, firstId, firstModel, resting, trustFirst = false) {
+  const out = [], seen = new Set();
+  const add = (id, m) => { const k = id + "|" + m; if (!seen.has(k)) { seen.add(k); out.push([id, m]); } };
+  for (const id of order) {
+    const p = PROVIDERS[id];
+    const main = id === firstId && firstModel && (trustFirst || p.models.some((m) => m.id === firstModel)) ? firstModel : p.models[0].id;
+    add(id, main);
+    if (resting.has(id + "|" + main)) p.models.forEach((m) => add(id, m.id));
+  }
+  return [...out.filter(([i, m]) => !resting.has(i + "|" + m)), ...out.filter(([i, m]) => resting.has(i + "|" + m))];
 }
 
 /* ---------------- prompts ---------------- */
@@ -487,9 +503,9 @@ async function chat(body, env, cors, ctx) {
     }
   }
 
-  for (const [k, id] of order.entries()) {
+  const resting = (await restingModels(env)).set;
+  for (const [k, [id, model]] of routePlan(order, first, body.model, resting).entries()) {
     const p = PROVIDERS[id];
-    const model = id === first && p.models.some((m) => m.id === body.model) ? body.model : p.models[0].id;
     const t0 = Date.now();
     try {
       const r = await callProvider(id, model, messages, env, body.mode === "generate" ? LIMITS.maxTokensGenerate : body.mode === "cardify" ? 700 : LIMITS.maxTokens);
@@ -521,14 +537,16 @@ async function chat(body, env, cors, ctx) {
 }
 
 /* ---------------- one-shot completion (no streaming), used for drafting community cards ---------------- */
-async function complete(messages, env, { maxTokens = 3000, mode = "draft", only } = {}) {
+async function complete(messages, env, { maxTokens = 3000, mode = "draft", only, prefer: want } = {}) {
   const avail = configured(env).map(([id]) => id);
-  const prefer = env.DRAFT_PROVIDER && avail.includes(env.DRAFT_PROVIDER) ? env.DRAFT_PROVIDER : null;
-  const order = only ? [only.provider] : [...(prefer ? [prefer] : []), ...FALLBACK_ORDER.filter((id) => id !== prefer && avail.includes(id))];
+  // A learner's chosen model (agents) comes first; otherwise the owner's DRAFT_PROVIDER, then the usual fallback order.
+  const prefer = want && avail.includes(want.provider) ? want.provider : env.DRAFT_PROVIDER && avail.includes(env.DRAFT_PROVIDER) ? env.DRAFT_PROVIDER : null;
+  const preferModel = want && want.provider === prefer ? (PROVIDERS[prefer].models.some((m) => m.id === want.model) ? want.model : null) : prefer && env.DRAFT_MODEL ? env.DRAFT_MODEL : null;
+  const order = [...(prefer ? [prefer] : []), ...FALLBACK_ORDER.filter((id) => id !== prefer && avail.includes(id))];
+  const plan = only ? [[only.provider, only.model]] : routePlan(order, prefer, preferModel, (await restingModels(env)).set, true);
   const errors = [], tin = promptTokens(messages);
-  for (const [k, id] of order.entries()) {
+  for (const [k, [id, model]] of plan.entries()) {
     const p = PROVIDERS[id];
-    const model = only ? only.model : id === prefer && env.DRAFT_MODEL ? env.DRAFT_MODEL : p.models[0].id;
     const t0 = Date.now();
     const rec = { provider: id, model, mode, tin, fallback: k > 0 };
     try {
@@ -561,7 +579,7 @@ async function complete(messages, env, { maxTokens = 3000, mode = "draft", only 
       await logUsage(env, { ...rec, ok: false, ms: Date.now() - t0, err: e.message });
     }
   }
-  throw new Error(order.length ? "No provider could answer: " + errors.join("; ") : "No AI provider keys are set on the gateway.");
+  throw new Error(plan.length ? "No provider could answer: " + errors.join("; ") : "No AI provider keys are set on the gateway.");
 }
 async function embed(texts, env, ctx) {
   const t0 = Date.now(), rec = { provider: "llama", model: EMBED_MODEL, mode: "embed", tin: Math.ceil(texts.join(" ").length / 4) };
@@ -592,7 +610,8 @@ const deps = (env, ctx) => ({
   json, rateLimited, complete, embed: (t) => embed(t, env, ctx),
   usageStatus: async () => ({ ...(await usageStatus(env, [...providerList(env), ...(env.AI ? [{ id: "llama", label: "Embeddings (Cloudflare)", models: [{ id: EMBED_MODEL, label: "BGE small (matching by meaning)" }] }] : [])])), users: await userStats(env), cache: await cacheStatus(env) }),
   clearCache: () => clearCache(env),
-  ping: (provider, model) => ping(env, provider, model), setMeta: (k, v) => setMeta(env, k, v), pruneUsage: async () => { await pruneSessions(env); await pruneCache(env); return pruneUsage(env); },
+  resting: async () => { const r = await restingModels(env); return [...r.set].map((k) => { const [provider, ...m] = k.split("|"); const p = PROVIDERS[provider]; const mm = p && p.models.find((x) => x.id === m.join("|")); return { provider, model: m.join("|"), label: (p ? p.label : provider) + " · " + (mm ? mm.label : m.join("|")), why: r.why[k] }; }); },
+  ping: (provider, model) => ping(env, provider, model), setMeta: (k, v) => setMeta(env, k, v), pruneUsage: async () => { await pruneSessions(env); await pruneCache(env); await pruneRuns(env); return pruneUsage(env); },
 });
 
 /* ---------------- router ---------------- */
@@ -639,6 +658,8 @@ export default {
         return json({ error: "Embedding failed: " + e.message }, 502, cors);
       }
     }
+    const ag = await handleAgents(request, url, env, cors, deps(env, ctx));
+    if (ag) return ag;
     const vid = await handleVideos(request, url, env, cors, deps(env, ctx));
     if (vid) return vid;
     const acct = await handleAccounts(request, url, env, cors);
