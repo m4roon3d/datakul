@@ -1,0 +1,1237 @@
+{
+ "batch": 21,
+ "name": "Wave 2 week 8: the SnowPro Core exam, IoT pipelines, time series databases and OEE, Bayesian A/B testing and survival analysis, multimodal models and knowledge graphs, and the PL-300 and Tableau certifications",
+ "concepts": [
+  {
+   "id": "snowflake-cert",
+   "t": "de",
+   "title": "Preparing for the SnowPro Core exam",
+   "mod": "Databricks and Snowflake in depth",
+   "lv": "I",
+   "kw": "snowpro core certification cof-c03 cof-c02 snowflake exam preparation virtual warehouses micro-partitions time travel fail-safe zero-copy cloning rbac roles data sharing caching copy into snowpipe exam guide",
+   "s": "SnowPro Core is Snowflake's entry certification. It checks that you understand how Snowflake stores, loads, secures, shares and charges for data. The current version, COF-C03, replaced COF-C02 in February 2026.",
+   "d": "Snowflake says COF-C03 replaced COF-C02 from 16 February 2026 and suggests six months or more of hands-on use first. Check the official exam guide for the question count, time, pass mark and section weights before you book, as they change between versions. The content is stable in shape. Know the three layers: storage, compute in virtual warehouses, and cloud services. Know micro-partitions, pruning and clustering keys; the result, local disk and metadata caches; loading with COPY INTO, stages, file formats and Snowpipe; Time Travel and Fail-safe; zero-copy cloning; role-based access with system roles such as ACCOUNTADMIN and SYSADMIN; secure data sharing; and how credits are used by warehouses, serverless features and storage. Practise in a free trial account: load files, clone a schema, undo a delete with Time Travel and grant roles.",
+   "e": "A learner spends 5 weeks: one on architecture and warehouses, one on loading with stages, COPY INTO and Snowpipe, one on Time Travel, cloning and sharing, one on roles and cost, then a week of timed practice, booking only after scoring 80% in every area.",
+   "c": "What is the difference between Time Travel and Fail-safe, and who can use each?",
+   "i": "A SnowPro badge helps a CV get past filters, but interviewers will ask how you used Snowflake. Pair it with a small project that loads files with Snowpipe, models them and controls cost with warehouse settings.",
+   "r": [
+    "snowflake",
+    "snowflake-pipelines",
+    "snowpark"
+   ]
+  },
+  {
+   "id": "iot-pipelines",
+   "t": "de",
+   "title": "IoT and sensor data pipelines",
+   "mod": "Domain pack: manufacturing and IoT",
+   "lv": "I",
+   "kw": "iot pipelines sensor data telemetry mqtt broker edge gateway opc ua device registry out-of-order late data clock drift downsampling deduplication store and forward digital twin time series ingestion",
+   "s": "IoT pipelines move readings from machines and sensors to storage and analytics. The data is high volume, arrives late or out of order, and comes from devices that drop off the network, so pipelines must be built for gaps and duplicates.",
+   "d": "Devices publish readings, often over MQTT, a light publish and subscribe protocol, to a broker. In factories, an edge gateway reads machines over protocols such as OPC UA or Modbus, buffers data when the link is down (store and forward) and sends it on. From the broker, data flows into a stream such as Kafka, then to a time series store and a lakehouse. Key problems: device clocks drift, so record both device time and arrival time; reconnecting devices resend, so deduplicate on device id, sensor and timestamp; late data needs event-time windows with watermarks. A device registry holds each device's site, line, sensor type and units, joined to readings for context. Keep raw readings for a short period and downsample older data to minute or hour aggregates. Alert on silent devices, not just bad values.",
+   "e": "A plant has 2,000 sensors sending one reading a second, about 173 million rows a day. The gateway buffers 6 hours of data during outages, raw data is kept 30 days, and 1-minute averages are kept 3 years, cutting storage by about 98%.",
+   "c": "Why should an IoT pipeline store both the device timestamp and the arrival timestamp?",
+   "i": "Interviewers ask how you would design a pipeline for thousands of sensors. Cover the edge gateway and buffering, a broker or stream, deduplication, late data, a device registry and retention with downsampling.",
+   "r": [
+    "stream-processing",
+    "event-time",
+    "kafka-basics"
+   ]
+  },
+  {
+   "id": "bayesian-ab",
+   "t": "ds",
+   "title": "Bayesian A/B testing",
+   "mod": "Advanced data science",
+   "lv": "A",
+   "kw": "bayesian experiment analysis beta binomial prior posterior probability to be best chance to beat control expected loss credible interval informative prior conjugate monte carlo decision rule peeking",
+   "s": "Bayesian A/B testing gives answers in the form managers ask for: the probability that the new version is better and how much you could lose by choosing it. It combines a prior belief with the test data to get a posterior.",
+   "d": "For a conversion rate, a common model is beta-binomial. Start with a Beta prior, for example Beta(1, 1), which is flat, or a weak prior based on past tests. After seeing conversions and visitors, the posterior is Beta(prior a + conversions, prior b + non-conversions). Draw many samples from each variant's posterior and count how often B beats A to get the probability that B is better. Also compute expected loss: the average amount you lose if you pick B and it is actually worse. A good decision rule is to ship when expected loss falls below a small threshold you agreed in advance. Report a credible interval for the lift. Bayesian tests are not immune to peeking: stopping as soon as the numbers look good still raises false wins, so fix a minimum sample or run time. Strong priors can hide real effects, so check the result with a flat prior too.",
+   "e": "Control converts 400 of 10,000 visitors and the variant 460 of 10,000. With flat Beta(1, 1) priors, the posterior chance the variant is better is about 98%, with an expected loss of about 0.002 percentage points, below the 0.02 point threshold, so it ships.",
+   "c": "What does expected loss tell you that the probability of being better does not?",
+   "i": "Interviewers ask how Bayesian and frequentist tests differ and how you would explain a result to a product manager. Mention priors, posteriors, probability to be better, expected loss and that peeking still needs rules.",
+   "r": [
+    "ab-testing",
+    "probability-bayes",
+    "peeking-multiple-tests"
+   ]
+  },
+  {
+   "id": "multimodal",
+   "t": "ds",
+   "title": "Multimodal models: images, audio and documents",
+   "mod": "GenAI and AI engineering",
+   "lv": "I",
+   "kw": "multimodal models vision language model vlm image input clip shared embedding space image patches speech to text whisper text to speech document understanding charts screenshots image tokens cost ocr-free",
+   "s": "Multimodal models take more than text: images, audio, video and documents. They let you ask questions about a chart, extract fields from a scanned invoice or transcribe a call, often without a separate OCR or speech system.",
+   "d": "A vision language model splits an image into small patches, turns each into a vector like a text token, and feeds them to the language model with the prompt. CLIP-style models train an image encoder and a text encoder together so matching images and captions land close in one shared embedding space, which powers image search by text. For audio, speech-to-text models such as Whisper produce transcripts that a text model can then summarise. In data work, common uses are reading charts and screenshots, extracting fields from invoices and forms, tagging product images and searching call recordings. Costs depend on input size: a high-resolution image can count as hundreds or thousands of tokens, so resize where detail is not needed. Models can misread small text, numbers and tables, so validate extracted fields against rules and measure accuracy on a labelled sample before trusting the output.",
+   "e": "A team extracts 8 fields from 50,000 supplier invoices a month. On a 500-invoice labelled sample, a vision model gets 96% of fields right; totals that fail the rule line items sum to total go to a person, about 3% of invoices.",
+   "c": "How does a CLIP-style model let you search images with a text query?",
+   "i": "Interviewers ask how you would use a multimodal model for document or image tasks and how you would check it. Mention image tokens and cost, a labelled sample, field-level accuracy and validation rules.",
+   "r": [
+    "transformers",
+    "embeddings",
+    "rag"
+   ]
+  },
+  {
+   "id": "pl300-cert",
+   "t": "da",
+   "title": "Preparing for the Power BI Data Analyst (PL-300) exam",
+   "mod": "Certifications for analysts",
+   "lv": "I",
+   "kw": "pl-300 microsoft power bi data analyst associate exam skills measured prepare the data model the data visualize and analyze manage and secure power query dax row-level security workspaces renewal assessment",
+   "s": "PL-300 is Microsoft's Power BI Data Analyst exam. It tests preparing data in Power Query, modelling and DAX, building reports, and managing and securing content in the Power BI service.",
+   "d": "As of the skills update on 20 April 2026, the four areas are prepare the data 25 to 30%, model the data 25 to 30%, visualize and analyze the data 25 to 30%, and manage and secure Power BI 15 to 20%. You need 700 or more to pass, the exam lasts 100 minutes and includes interactive items, and the price depends on your country. The certificate lasts 12 months and is renewed with a free online assessment on Microsoft Learn. Expect Power Query cleaning and merging, star schema design, relationships and their direction, DAX measures with CALCULATE and time intelligence, visuals and drillthrough, row-level security, workspaces, apps and scheduled refresh. Recheck the official study guide before booking, since Microsoft updates it regularly. Practise on your own model, built from a real messy dataset, not just slides.",
+   "e": "A learner spends 6 weeks: one on Power Query, two on modelling and DAX, one on report design, one on workspaces and row-level security, and a final week on practice assessments, booking after scoring 80% twice.",
+   "c": "Which three areas of PL-300 carry the most weight, and what would you practise for each?",
+   "i": "Interviewers care less about the badge than about a report you built. Show a Power BI file with a star schema, a few clear DAX measures, row-level security and a short story about what it changed.",
+   "r": [
+    "power-bi",
+    "dashboards",
+    "star-schema"
+   ]
+  },
+  {
+   "id": "time-series-db",
+   "t": "de",
+   "title": "Time series databases",
+   "mod": "Domain pack: manufacturing and IoT",
+   "lv": "I",
+   "kw": "time series database tsdb timescaledb hypertable influxdb prometheus clickhouse tags fields series cardinality downsampling continuous aggregates retention policy compression time bucket gap filling",
+   "s": "Time series databases are built for timestamped readings such as sensor values, metrics and prices. They write fast, compress well, and make time-range queries, rollups and old-data deletion cheap.",
+   "d": "Data is stored in time order and split into chunks by time, so a query for the last hour reads only recent chunks and old chunks can be dropped or compressed whole. Common choices include TimescaleDB, an extension that adds hypertables to PostgreSQL; InfluxDB; Prometheus for system metrics; and column stores such as ClickHouse. Many model each point as a measurement with tags, such as device and site, and fields, such as temperature. Each unique tag combination is a series, and high cardinality, such as a tag per request id, hurts many of these systems. Typical features are time_bucket style grouping, gap filling, continuous aggregates that keep rollups up to date, retention policies and compression. Plan tiers: raw data for days or weeks, minute and hour rollups for years. Check whether a warehouse or lakehouse already meets your query speed before adding another database.",
+   "e": "A plant writes 2,000 readings a second. In TimescaleDB with one-day chunks, compression after 7 days cuts storage about 90%, raw data is dropped after 30 days, and an hourly continuous aggregate serves dashboards in under 200 ms.",
+   "c": "What is series cardinality and why can a high value cause problems?",
+   "i": "Interviewers ask when you would use a time series database instead of a warehouse and how you would control storage. Mention time chunks, tags and cardinality, rollups, retention and compression.",
+   "r": [
+    "iot-pipelines",
+    "partitioning",
+    "retention-archival"
+   ]
+  },
+  {
+   "id": "survival-analysis",
+   "t": "ds",
+   "title": "Survival analysis",
+   "mod": "Advanced data science",
+   "lv": "A",
+   "kw": "survival analysis time to event censoring right censored kaplan-meier survival curve hazard rate cox proportional hazards hazard ratio log-rank test median survival time customer lifetime churn timing",
+   "s": "Survival analysis models how long it takes until something happens, such as a customer churning or a machine failing. Its key strength is handling people or machines for whom the event has not happened yet.",
+   "d": "Many customers are still active when you analyse data, so you do not know when they will churn. They are right censored: you know they lasted at least this long. Dropping them or treating them as churned biases the result. The Kaplan-Meier estimator builds a survival curve: at each time, the share still active, using everyone still at risk at that point. From the curve you read median survival time and the share left after, say, 90 days. Compare curves between groups with a log-rank test. The hazard is the event rate at a moment among those still at risk. A Cox proportional hazards model links the hazard to features, giving a hazard ratio per feature, such as 0.7 for annual plans, meaning 30% lower churn rate at any time. Check the proportional hazards assumption, as effects can change over time. Use it for churn timing, time to repeat purchase and machine failure.",
+   "e": "Of 5,000 subscribers, 1,200 have churned and 3,800 are still active. Kaplan-Meier gives 78% still active at 90 days and a median of 14 months. A Cox model shows a hazard ratio of 0.62 for annual plans.",
+   "c": "Why is it wrong to drop customers who have not churned yet when estimating time to churn?",
+   "i": "Interviewers ask how you would model when customers churn, not just whether. Mention censoring, Kaplan-Meier curves, hazard, Cox models with hazard ratios and checking the proportional hazards assumption.",
+   "r": [
+    "retention-churn",
+    "cohort",
+    "logistic-regression"
+   ]
+  },
+  {
+   "id": "knowledge-graphs",
+   "t": "ds",
+   "title": "Knowledge graphs and GraphRAG",
+   "mod": "GenAI and AI engineering",
+   "lv": "A",
+   "kw": "knowledge graph graphrag entities relationships triples property graph rdf cypher neo4j entity extraction entity resolution community detection community summaries multi-hop questions global questions graph retrieval",
+   "s": "A knowledge graph stores entities and the relationships between them. GraphRAG builds such a graph from documents with an LLM, then uses it to answer questions that plain vector search handles badly, such as multi-hop or whole-corpus questions.",
+   "d": "A graph holds nodes, such as a supplier or a product, and edges, such as SUPPLIES, often with properties. Property graphs are queried with languages such as Cypher; RDF stores use subject, predicate, object triples and SPARQL. For GraphRAG, an LLM reads each chunk and extracts entities and relationships; entity resolution merges duplicates such as IBM and International Business Machines. Microsoft Research's GraphRAG then groups the graph into communities and writes a summary for each, so a global question such as the main themes across all reports can be answered from summaries. Local questions start from matching entities and follow edges, giving multi-hop answers like which suppliers of a failed part also serve another plant. Building the graph costs many LLM calls and extraction errors spread, so check a sample, and use plain RAG when questions are about single passages.",
+   "e": "A firm builds a graph from 12,000 maintenance reports: 40,000 entities and 95,000 relations after merging duplicates. Multi-hop questions answered correctly rise from 41% with vector search to 73%, but indexing took about 3 million LLM tokens per 1,000 reports.",
+   "c": "What kind of question does GraphRAG answer better than vector search, and why?",
+   "i": "Interviewers ask when a knowledge graph is worth it over plain RAG. Show multi-hop and global questions, entity extraction and resolution, community summaries and the cost of building and refreshing the graph.",
+   "r": [
+    "rag",
+    "vector-databases",
+    "hybrid-search"
+   ]
+  },
+  {
+   "id": "tableau-cert",
+   "t": "da",
+   "title": "Preparing for Tableau certification",
+   "mod": "Certifications for analysts",
+   "lv": "I",
+   "kw": "tableau certification salesforce certified desktop foundations data analyst server administrator consultant architect trailhead academy exam guide calculated fields lod expressions table calculations",
+   "s": "Tableau certifications are now Salesforce certifications, booked through Trailhead Academy. Analysts usually start with Tableau Desktop Foundations and move on to Tableau Data Analyst.",
+   "d": "The official site lists five Salesforce Certified credentials: Desktop Foundations, Data Analyst, Server Administrator, Consultant and Architect. For analysts, Desktop Foundations checks the basics: connecting data, building charts, filters, simple calculations and dashboards. Data Analyst goes further: preparing and joining data, relationships, calculated fields, level of detail (LOD) expressions, table calculations, parameters, dashboards with actions, and publishing and sharing to the cloud or a server. Question counts, time, pass mark and price are on each exam's Trailhead Academy page and change, so check them before booking, along with any yearly maintenance you must do to keep the credential. Free Trailhead cert prep modules help, and rebuilding a few public gallery dashboards with your own data is good practice.",
+   "e": "A learner preparing for Tableau Data Analyst spends 6 weeks: one on data prep and relationships, two on calculations, LOD expressions and table calculations, one on dashboards and actions, one on publishing, and one on timed practice.",
+   "c": "What is the difference between a FIXED LOD expression and a table calculation in Tableau?",
+   "i": "Interviewers may ask about a certificate, but they will test you on a dashboard. Bring a Tableau Public link and be ready to explain an LOD expression, a table calculation and a design choice.",
+   "r": [
+    "tableau",
+    "dashboards",
+    "data-storytelling"
+   ]
+  },
+  {
+   "id": "oee",
+   "t": "de",
+   "title": "OEE and production analytics",
+   "mod": "Domain pack: manufacturing and IoT",
+   "lv": "I",
+   "kw": "oee overall equipment effectiveness availability performance rate quality rate planned production time downtime ideal cycle time good units six big losses teep machine states shift reporting",
+   "s": "Overall equipment effectiveness (OEE) measures how much of a machine's planned time produces good parts at full speed. It is availability times performance times quality, and each part points to a different kind of loss.",
+   "d": "Availability is run time divided by planned production time, so breakdowns and changeovers lower it. Performance is ideal cycle time times total units, divided by run time, so slow running and small stops lower it. Quality is good units divided by total units, so scrap and rework lower it. Multiplied together, OEE equals good units times ideal cycle time, divided by planned time. Figures around 85% are often quoted as world class, but compare a line with its own history. The data comes from machine states (running, idle, down), part counters and quality checks, usually from PLCs through a gateway or an MES. The hard parts are agreeing what counts as planned time, setting a fair ideal cycle time per product and coding stop reasons. Report OEE by line, shift and product, with a loss breakdown, often the six big losses, so teams know what to fix.",
+   "e": "A shift plans 480 minutes and loses 48 to stops, so availability is 90%. With a 1-minute ideal cycle, 400 parts in 432 minutes gives 92.6% performance, and 388 good parts gives 97% quality. OEE is 388 divided by 480, about 80.8%.",
+   "c": "A line has 95% availability and 99% quality but OEE of only 70%. Where is the loss, and what would you check?",
+   "i": "Interviewers in manufacturing analytics ask you to compute OEE from shift data and explain which loss matters most. Show the three factors, the ideal cycle time question and a loss breakdown by stop reason.",
+   "r": [
+    "kpi-metrics",
+    "iot-pipelines",
+    "anomaly-detection"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "r": [
+    "de"
+   ],
+   "l": "j",
+   "d": [
+    "any"
+   ],
+   "c": "snowflake-cert",
+   "tg": [
+    "snowflake"
+   ],
+   "q": "You are preparing for SnowPro Core. Explain how Snowflake separates storage and compute and why it matters.",
+   "p": [
+    {
+     "t": "Three layers including cloud services",
+     "k": [
+      "cloud services",
+      "three layer"
+     ]
+    },
+    {
+     "t": "Virtual warehouses are independent compute",
+     "k": [
+      "virtual warehouse",
+      "independent"
+     ]
+    },
+    {
+     "t": "Data in compressed micro-partitions",
+     "k": [
+      "micro-partition",
+      "columnar"
+     ]
+    },
+    {
+     "t": "Credits charged per warehouse running time",
+     "k": [
+      "credit",
+      "per second",
+      "suspend"
+     ]
+    }
+   ],
+   "a": "Snowflake has three layers: storage, compute and cloud services, which handles metadata, security and query planning. Compute runs in virtual warehouses, which are independent, so a loading warehouse and a BI warehouse don't slow each other. Data sits in storage as compressed, columnar micro-partitions that every warehouse can read. Warehouses use credits while running, billed per second after the first minute, and auto-suspend stops the cost when idle."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "snowflake-cert",
+   "tg": [
+    "snowflake"
+   ],
+   "q": "A table was dropped by mistake yesterday and a test schema needs a copy of production. Which Snowflake features help, and what are their limits?",
+   "p": [
+    {
+     "t": "UNDROP within the Time Travel period",
+     "k": [
+      "undrop",
+      "time travel"
+     ]
+    },
+    {
+     "t": "Retention period depends on edition and settings",
+     "k": [
+      "retention",
+      "data_retention_time_in_days",
+      "edition"
+     ]
+    },
+    {
+     "t": "Fail-safe is only recoverable by Snowflake support",
+     "k": [
+      "fail-safe",
+      "support"
+     ]
+    },
+    {
+     "t": "Zero-copy clone for the test schema",
+     "k": [
+      "zero-copy",
+      "clone"
+     ]
+    }
+   ],
+   "a": "I'd run UNDROP TABLE, which works while the table is still inside its Time Travel period. The retention is set by DATA_RETENTION_TIME_IN_DAYS, 1 day by default and longer only on higher editions. After that, data moves to Fail-safe for 7 days, which I can't query myself; only Snowflake support can recover from it. For the test schema I'd use a zero-copy clone, which shares the same storage until either side changes."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "iot-pipelines",
+   "tg": [
+    "kafka",
+    "api"
+   ],
+   "q": "Design a pipeline for 5,000 factory sensors that send a reading every second. What are the main pieces?",
+   "p": [
+    {
+     "t": "Edge gateway that buffers during outages",
+     "k": [
+      "gateway",
+      "buffer",
+      "store and forward"
+     ]
+    },
+    {
+     "t": "MQTT broker or stream into Kafka",
+     "k": [
+      "mqtt",
+      "kafka",
+      "broker"
+     ]
+    },
+    {
+     "t": "Deduplicate resent readings",
+     "k": [
+      "dedup",
+      "resend"
+     ]
+    },
+    {
+     "t": "Device registry for context",
+     "k": [
+      "registry",
+      "metadata"
+     ]
+    },
+    {
+     "t": "Raw retention plus downsampled rollups",
+     "k": [
+      "downsample",
+      "rollup",
+      "aggregate"
+     ]
+    }
+   ],
+   "a": "Machines connect to an edge gateway on each site, which reads them and buffers data when the network drops, then sends it on, called store and forward. Readings go over MQTT to a broker and on into Kafka. Gateways resend after outages, so I'd deduplicate on device id, sensor and timestamp. A device registry adds site, line and units. Raw data is kept 30 days in a time series store and downsampled to 1-minute rollups for long-term use."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "iot-pipelines",
+   "tg": [
+    "kafka",
+    "statistics"
+   ],
+   "q": "Sensor readings arrive up to two hours late and some device clocks are wrong. How would you handle this?",
+   "p": [
+    {
+     "t": "Store device time and arrival time",
+     "k": [
+      "arrival time",
+      "ingest time",
+      "device time"
+     ]
+    },
+    {
+     "t": "Event-time windows with a watermark",
+     "k": [
+      "watermark",
+      "event time"
+     ]
+    },
+    {
+     "t": "Correct or flag clock drift",
+     "k": [
+      "clock drift",
+      "drift",
+      "offset"
+     ]
+    },
+    {
+     "t": "Alert on silent devices",
+     "k": [
+      "silent",
+      "heartbeat",
+      "no data"
+     ]
+    }
+   ],
+   "a": "I'd store both the device time and the arrival time on every reading. Aggregates use event time with a watermark of about two hours, so late readings still land in the right window. To catch clock drift, I'd compare device time with arrival time per device and correct a steady offset, or flag readings that are clearly wrong. I'd also alert on silent devices, using a heartbeat, since no data can mean a failure."
+  },
+  {
+   "r": [
+    "ds",
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "ecom"
+   ],
+   "c": "bayesian-ab",
+   "tg": [
+    "statistics",
+    "python"
+   ],
+   "q": "How would you run a Bayesian analysis of an A/B test on conversion rate?",
+   "p": [
+    {
+     "t": "Beta prior and binomial data",
+     "k": [
+      "beta",
+      "binomial"
+     ]
+    },
+    {
+     "t": "Posterior from conversions and non-conversions",
+     "k": [
+      "posterior",
+      "non-conversions"
+     ]
+    },
+    {
+     "t": "Sample to get probability B beats A",
+     "k": [
+      "probability",
+      "beats",
+      "chance to beat"
+     ]
+    },
+    {
+     "t": "Expected loss as the decision rule",
+     "k": [
+      "expected loss",
+      "loss of choosing"
+     ]
+    },
+    {
+     "t": "Credible interval for the lift",
+     "k": [
+      "credible interval",
+      "credible range"
+     ]
+    }
+   ],
+   "a": "I'd model each variant's conversion rate with a Beta prior and binomial data, starting from Beta(1, 1) or a weak prior from past tests. The posterior is Beta with conversions added to a and non-conversions to b. Sampling both posteriors many times gives the probability that B beats A. I'd ship when the expected loss of choosing B is below a threshold agreed in advance, and report a credible interval for the lift."
+  },
+  {
+   "r": [
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "bayesian-ab",
+   "tg": [
+    "statistics"
+   ],
+   "q": "A product manager says Bayesian tests let them check results every hour and stop whenever they like. How would you respond?",
+   "p": [
+    {
+     "t": "Peeking still raises false wins",
+     "k": [
+      "peek",
+      "false win",
+      "false positive"
+     ]
+    },
+    {
+     "t": "Set a minimum sample or duration",
+     "k": [
+      "minimum sample",
+      "minimum run",
+      "two weeks"
+     ]
+    },
+    {
+     "t": "Weekly cycles and novelty effects",
+     "k": [
+      "weekly",
+      "novelty",
+      "weekday"
+     ]
+    },
+    {
+     "t": "Check sensitivity to the prior",
+     "k": [
+      "prior",
+      "flat prior"
+     ]
+    }
+   ],
+   "a": "Hourly peeking with a stop as soon as the probability crosses 95% still raises false wins, because noise early on can cross the line. I'd agree a minimum sample size or a minimum run of two weeks before any decision, so weekday and weekend behaviour and novelty effects even out. After that, an expected-loss rule is fine to check often. I'd also repeat the analysis with a flat prior to make sure the prior isn't driving the answer."
+  },
+  {
+   "r": [
+    "ds",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "multimodal",
+   "tg": [
+    "python",
+    "machine learning"
+   ],
+   "q": "You need to extract fields from 50,000 scanned invoices a month using a multimodal model. How would you design and check it?",
+   "p": [
+    {
+     "t": "Structured output with a fixed schema",
+     "k": [
+      "schema",
+      "json",
+      "structured output"
+     ]
+    },
+    {
+     "t": "Labelled sample to measure field accuracy",
+     "k": [
+      "labelled sample",
+      "field accuracy",
+      "ground truth"
+     ]
+    },
+    {
+     "t": "Validation rules such as totals adding up",
+     "k": [
+      "validation rule",
+      "sum",
+      "add up"
+     ]
+    },
+    {
+     "t": "Human review for low-confidence cases",
+     "k": [
+      "human review",
+      "review queue",
+      "manual review"
+     ]
+    },
+    {
+     "t": "Control image size and cost",
+     "k": [
+      "resolution",
+      "image token",
+      "cost"
+     ]
+    }
+   ],
+   "a": "I'd ask the model for structured output against a fixed JSON schema of the fields. Before rollout, I'd label a sample of 500 invoices as ground truth and measure field accuracy per field. Every result goes through validation rules, such as line items that sum to the total and valid tax ids, and failures go to a human review queue. I'd resize pages to the lowest resolution that keeps small text readable, as image tokens drive the cost."
+  },
+  {
+   "r": [
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "ecom"
+   ],
+   "c": "multimodal",
+   "tg": [
+    "machine learning"
+   ],
+   "q": "How would you build search that lets shoppers find product images by typing a description?",
+   "p": [
+    {
+     "t": "CLIP-style shared embedding space",
+     "k": [
+      "clip",
+      "shared embedding",
+      "same space"
+     ]
+    },
+    {
+     "t": "Embed images offline into a vector index",
+     "k": [
+      "vector index",
+      "vector database",
+      "offline"
+     ]
+    },
+    {
+     "t": "Embed the query text at search time",
+     "k": [
+      "query text",
+      "text encoder",
+      "embed the query"
+     ]
+    },
+    {
+     "t": "Measure recall on labelled queries",
+     "k": [
+      "recall",
+      "labelled queries"
+     ]
+    }
+   ],
+   "a": "I'd use a CLIP-style model, which puts images and text in a shared embedding space, so a caption and its matching photo sit close together. All product images are embedded offline and stored in a vector index. At search time, the text encoder embeds the query and we return the nearest images, perhaps blended with keyword search. I'd measure recall at 10 on a set of labelled queries before and after any change."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "j",
+   "d": [
+    "any"
+   ],
+   "c": "pl300-cert",
+   "tg": [
+    "power bi"
+   ],
+   "q": "What does the PL-300 exam cover, and how would you prepare for it?",
+   "p": [
+    {
+     "t": "Prepare the data in Power Query",
+     "k": [
+      "prepare the data",
+      "power query"
+     ]
+    },
+    {
+     "t": "Model the data with DAX",
+     "k": [
+      "model the data",
+      "dax"
+     ]
+    },
+    {
+     "t": "Visualise and analyse in reports",
+     "k": [
+      "visualize",
+      "visualise",
+      "report"
+     ]
+    },
+    {
+     "t": "Manage and secure in the service",
+     "k": [
+      "manage and secure",
+      "row-level security",
+      "workspace"
+     ]
+    },
+    {
+     "t": "Use the official study guide and practice assessments",
+     "k": [
+      "study guide",
+      "practice assessment"
+     ]
+    }
+   ],
+   "a": "PL-300 has four areas. Prepare the data covers Power Query cleaning and merging. Model the data covers star schemas, relationships and DAX measures. Visualize and analyze covers report pages, visuals and drillthrough. Manage and secure covers workspaces, apps, refresh and row-level security. I'd follow the official study guide, build my own report from a messy dataset, and take practice assessments until I score 80% twice."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "pl300-cert",
+   "tg": [
+    "power bi"
+   ],
+   "q": "Sales managers should see only their own region in a shared Power BI report. How would you set this up?",
+   "p": [
+    {
+     "t": "Define a role with a DAX filter",
+     "k": [
+      "role",
+      "dax filter",
+      "filter expression"
+     ]
+    },
+    {
+     "t": "Use USERPRINCIPALNAME for dynamic security",
+     "k": [
+      "userprincipalname",
+      "dynamic"
+     ]
+    },
+    {
+     "t": "Map users to regions in a table",
+     "k": [
+      "mapping table",
+      "user table"
+     ]
+    },
+    {
+     "t": "Assign members in the service and test",
+     "k": [
+      "assign",
+      "view as",
+      "test"
+     ]
+    }
+   ],
+   "a": "I'd use row-level security. In Power BI Desktop I'd create a role with a DAX filter. For dynamic security, a mapping table links each manager's email to a region, related to the region dimension, and the filter keeps rows where the email equals USERPRINCIPALNAME(). After publishing, I'd assign members to the role in the service, and test with View as for a few managers before sharing."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "time-series-db",
+   "tg": [
+    "data modeling"
+   ],
+   "q": "When would you choose a time series database over a general warehouse for sensor data?",
+   "p": [
+    {
+     "t": "High write rate of timestamped points",
+     "k": [
+      "write rate",
+      "ingest rate",
+      "per second"
+     ]
+    },
+    {
+     "t": "Time chunks make recent queries and deletes cheap",
+     "k": [
+      "chunk",
+      "time partition"
+     ]
+    },
+    {
+     "t": "Built-in retention and compression",
+     "k": [
+      "retention",
+      "compression"
+     ]
+    },
+    {
+     "t": "Continuous aggregates or rollups",
+     "k": [
+      "continuous aggregate",
+      "rollup",
+      "downsampl"
+     ]
+    },
+    {
+     "t": "Check whether the existing warehouse is enough",
+     "k": [
+      "existing warehouse",
+      "already",
+      "another database"
+     ]
+    }
+   ],
+   "a": "I'd choose one when the write rate is high, thousands of timestamped points per second, and most queries ask about recent time ranges. Data is split into time chunks, so recent queries read little and old chunks drop cheaply. Retention policies and compression are built in, and continuous aggregates keep minute and hour rollups current for dashboards. But I'd first check whether the existing warehouse already meets the query speed, since another database adds operations work."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "saas"
+   ],
+   "c": "time-series-db",
+   "tg": [
+    "data modeling"
+   ],
+   "q": "Your metrics database slowed down after a team added a user_id tag. What happened and how would you fix it?",
+   "p": [
+    {
+     "t": "High series cardinality",
+     "k": [
+      "cardinality",
+      "series explosion"
+     ]
+    },
+    {
+     "t": "Each tag combination is a new series",
+     "k": [
+      "series",
+      "tag combination"
+     ]
+    },
+    {
+     "t": "Move user_id to a field or another store",
+     "k": [
+      "field",
+      "event store",
+      "log"
+     ]
+    },
+    {
+     "t": "Keep tags low cardinality",
+     "k": [
+      "low cardinality",
+      "bounded"
+     ]
+    }
+   ],
+   "a": "Adding user_id as a tag exploded the series cardinality. Each unique tag combination is a separate series with its own index entries, so a million users times the other tags means millions of series and a bloated index. I'd remove user_id from the tags, keep it as a field or send per-user events to an event store or log table, and keep tags bounded and low cardinality, such as region, service and status code."
+  },
+  {
+   "r": [
+    "ds",
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "saas"
+   ],
+   "c": "survival-analysis",
+   "tg": [
+    "statistics"
+   ],
+   "q": "How would you estimate how long new subscribers stay before churning, when most are still active?",
+   "p": [
+    {
+     "t": "Right censoring of active users",
+     "k": [
+      "censor",
+      "right censored"
+     ]
+    },
+    {
+     "t": "Kaplan-Meier survival curve",
+     "k": [
+      "kaplan-meier",
+      "kaplan meier",
+      "survival curve"
+     ]
+    },
+    {
+     "t": "Read median survival and retention at fixed times",
+     "k": [
+      "median",
+      "90 days",
+      "at 12 months"
+     ]
+    },
+    {
+     "t": "Log-rank test to compare groups",
+     "k": [
+      "log-rank",
+      "log rank"
+     ]
+    }
+   ],
+   "a": "Active subscribers are right censored: they've lasted at least this long, but we don't know when they'll leave. I'd use a Kaplan-Meier estimator, which builds a survival curve using everyone still at risk at each time. From it I'd read the median lifetime and the share still active at 90 days and 12 months. To compare plans or channels, I'd plot their curves and use a log-rank test."
+  },
+  {
+   "r": [
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "saas"
+   ],
+   "c": "survival-analysis",
+   "tg": [
+    "statistics",
+    "python"
+   ],
+   "q": "A Cox model gives a hazard ratio of 0.6 for customers on annual plans. How do you explain this, and what would you check?",
+   "p": [
+    {
+     "t": "Hazard is the churn rate among those still active",
+     "k": [
+      "hazard",
+      "still active",
+      "at risk"
+     ]
+    },
+    {
+     "t": "Hazard ratio of 0.6 means 40% lower rate",
+     "k": [
+      "40%",
+      "40 percent",
+      "lower rate"
+     ]
+    },
+    {
+     "t": "Check the proportional hazards assumption",
+     "k": [
+      "proportional hazard",
+      "schoenfeld"
+     ]
+    },
+    {
+     "t": "Association, not proof of cause",
+     "k": [
+      "selection",
+      "not causal",
+      "self-select"
+     ]
+    }
+   ],
+   "a": "The hazard is the churn rate at any moment among customers still active, the ones at risk. A hazard ratio of 0.6 means annual-plan customers churn at a 40% lower rate at any point, holding the other features fixed. I'd check the proportional hazards assumption with Schoenfeld residuals, since the effect may fade after renewal. It's also not causal: committed customers self-select into annual plans, so I wouldn't promise the same gain by pushing everyone to annual."
+  },
+  {
+   "r": [
+    "ds"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "knowledge-graphs",
+   "tg": [
+    "machine learning"
+   ],
+   "q": "How would you build a knowledge graph from thousands of documents for a GraphRAG system?",
+   "p": [
+    {
+     "t": "LLM extracts entities and relationships per chunk",
+     "k": [
+      "extract",
+      "entities",
+      "relationship"
+     ]
+    },
+    {
+     "t": "Entity resolution merges duplicates",
+     "k": [
+      "entity resolution",
+      "merge duplicates",
+      "same entity"
+     ]
+    },
+    {
+     "t": "Community detection and summaries",
+     "k": [
+      "community",
+      "summar"
+     ]
+    },
+    {
+     "t": "Check extraction on a sample",
+     "k": [
+      "sample",
+      "spot check",
+      "precision"
+     ]
+    },
+    {
+     "t": "Plan the cost of indexing and refresh",
+     "k": [
+      "cost",
+      "token",
+      "refresh"
+     ]
+    }
+   ],
+   "a": "I'd chunk the documents and have an LLM extract entities and relationships from each chunk with a fixed list of types. Entity resolution then merges duplicates, such as two spellings of the same entity. Next I'd run community detection on the graph and have the LLM write a summary for each community. I'd check extraction precision on a hand-labelled sample. Indexing uses many tokens, so I'd plan the cost and refresh only changed documents."
+  },
+  {
+   "r": [
+    "ds",
+    "ar"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "knowledge-graphs",
+   "tg": [
+    "machine learning"
+   ],
+   "q": "When would you choose GraphRAG over plain vector-search RAG, and when not?",
+   "p": [
+    {
+     "t": "Multi-hop questions across documents",
+     "k": [
+      "multi-hop",
+      "connect",
+      "across documents"
+     ]
+    },
+    {
+     "t": "Global questions about the whole corpus",
+     "k": [
+      "global",
+      "whole corpus",
+      "themes"
+     ]
+    },
+    {
+     "t": "Plain RAG for single-passage answers",
+     "k": [
+      "single passage",
+      "one passage",
+      "plain rag"
+     ]
+    },
+    {
+     "t": "Higher build cost and error spread",
+     "k": [
+      "expensive",
+      "extraction error",
+      "cost"
+     ]
+    }
+   ],
+   "a": "GraphRAG helps with multi-hop questions, where the answer needs facts from different documents connected through shared entities, such as which suppliers of a failed part also serve another plant. It also handles global questions, like the main themes across the whole corpus, using community summaries. For questions answered by a single passage, plain RAG is cheaper and just as good. Building the graph is expensive and extraction errors spread, so I'd test both on real questions first."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "j",
+   "d": [
+    "any"
+   ],
+   "c": "tableau-cert",
+   "tg": [
+    "tableau"
+   ],
+   "q": "Which Tableau certification would you take first as an analyst, and how would you prepare?",
+   "p": [
+    {
+     "t": "Start with Desktop Foundations or Data Analyst",
+     "k": [
+      "desktop foundations",
+      "data analyst"
+     ]
+    },
+    {
+     "t": "Booked through Trailhead Academy as a Salesforce certification",
+     "k": [
+      "trailhead",
+      "salesforce"
+     ]
+    },
+    {
+     "t": "Check the exam guide for current details",
+     "k": [
+      "exam guide",
+      "check"
+     ]
+    },
+    {
+     "t": "Practise by rebuilding dashboards on Tableau Public",
+     "k": [
+      "tableau public",
+      "rebuild"
+     ]
+    }
+   ],
+   "a": "I'd start with Tableau Desktop Foundations if I were new, or go straight to Tableau Data Analyst with a year of use. Both are now Salesforce certifications booked through Trailhead Academy. I'd read the exam guide to check the current topics, time and price, and work through the Trailhead cert prep modules. For practice, I'd rebuild a few dashboards from Tableau Public with my own data, using LOD expressions and table calculations."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "ecom"
+   ],
+   "c": "tableau-cert",
+   "tg": [
+    "tableau"
+   ],
+   "q": "In Tableau, how would you show each customer's first order month on a sheet that shows orders by month?",
+   "p": [
+    {
+     "t": "FIXED LOD expression per customer",
+     "k": [
+      "fixed",
+      "lod"
+     ]
+    },
+    {
+     "t": "MIN of order date for the first order",
+     "k": [
+      "min(",
+      "min of",
+      "earliest"
+     ]
+    },
+    {
+     "t": "LOD ignores the view's dimensions",
+     "k": [
+      "ignore",
+      "regardless of the view",
+      "independent of the view"
+     ]
+    },
+    {
+     "t": "Filters: context filter or order of operations",
+     "k": [
+      "context filter",
+      "order of operations"
+     ]
+    }
+   ],
+   "a": "I'd use a FIXED LOD expression: { FIXED [Customer ID] : MIN([Order Date]) }, which gives the earliest order date per customer. Because it's FIXED, it ignores the dimensions in the view, so it stays the same on every monthly row. I could then truncate it to the month to build cohorts. Dimension filters apply after FIXED in the order of operations, so if a filter should change the first order, I'd add it to context with a context filter."
+  },
+  {
+   "r": [
+    "de",
+    "da"
+   ],
+   "l": "j",
+   "d": [
+    "any"
+   ],
+   "c": "oee",
+   "tg": [
+    "statistics"
+   ],
+   "q": "A shift plans 480 minutes, has 60 minutes of stops, an ideal cycle of 1 minute, makes 380 parts and 361 are good. Calculate OEE.",
+   "p": [
+    {
+     "t": "Availability is run time over planned time",
+     "k": [
+      "availability",
+      "87.5"
+     ]
+    },
+    {
+     "t": "Performance uses ideal cycle time",
+     "k": [
+      "ideal cycle",
+      "90.5"
+     ]
+    },
+    {
+     "t": "Quality is good units over total",
+     "k": [
+      "good units",
+      "95"
+     ]
+    },
+    {
+     "t": "OEE is the product, about 75%",
+     "k": [
+      "75.2",
+      "75%"
+     ]
+    }
+   ],
+   "a": "Run time is 480 minus 60, 420 minutes, so availability is 420 / 480 = 87.5%. Performance is ideal cycle time times parts over run time: 380 × 1 / 420 = 90.5%. Quality is good units over total: 361 / 380 = 95%. OEE is 0.875 × 0.905 × 0.95, about 75.2%, which matches good units times ideal cycle over planned time, 361 / 480."
+  },
+  {
+   "r": [
+    "de",
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "oee",
+   "tg": [
+    "data modeling",
+    "statistics"
+   ],
+   "q": "Plants report OEE differently and the numbers can't be compared. How would you build a consistent OEE dataset?",
+   "p": [
+    {
+     "t": "Agree a definition of planned time",
+     "k": [
+      "planned time",
+      "planned production"
+     ]
+    },
+    {
+     "t": "Set an ideal cycle time per product and machine",
+     "k": [
+      "ideal cycle",
+      "per product"
+     ]
+    },
+    {
+     "t": "Machine states and counters from PLCs or MES",
+     "k": [
+      "plc",
+      "mes",
+      "machine state"
+     ]
+    },
+    {
+     "t": "Standard stop reason codes",
+     "k": [
+      "reason code",
+      "stop reason"
+     ]
+    },
+    {
+     "t": "Report a loss breakdown by line and shift",
+     "k": [
+      "loss breakdown",
+      "six big losses",
+      "by line"
+     ]
+    }
+   ],
+   "a": "I'd agree one definition of planned time, for example excluding planned breaks and maintenance but not changeovers. Each product and machine gets an ideal cycle time from the machine's rated speed, not past averages. Machine states and part counts come from PLCs or the MES, not manual sheets. Every stop gets a standard reason code. Then I'd report OEE by line, shift and product with a loss breakdown along the six big losses."
+  }
+ ],
+ "searchChecks": [
+  [
+   "how to pass snowpro core",
+   "snowflake-cert"
+  ],
+  [
+   "mqtt sensor data pipeline design",
+   "iot-pipelines"
+  ],
+  [
+   "bayesian chance the variant beats control",
+   "bayesian-ab"
+  ],
+  [
+   "extract fields from invoice images with ai",
+   "multimodal"
+  ],
+  [
+   "power bi data analyst exam study plan",
+   "pl300-cert"
+  ],
+  [
+   "timescaledb or influxdb for metrics",
+   "time-series-db"
+  ],
+  [
+   "kaplan meier time to churn",
+   "survival-analysis"
+  ],
+  [
+   "what is graphrag",
+   "knowledge-graphs"
+  ],
+  [
+   "tableau data analyst certification",
+   "tableau-cert"
+  ],
+  [
+   "how to calculate overall equipment effectiveness",
+   "oee"
+  ]
+ ],
+ "added": "2026-12-14"
+}

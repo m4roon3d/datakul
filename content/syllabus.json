@@ -3005,7 +3005,7 @@
    "transformers"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 234
  },
  {
@@ -3018,7 +3018,7 @@
    "rag"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 235
  },
  {
@@ -3381,7 +3381,7 @@
    "snowflake"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 263
  },
  {
@@ -3394,7 +3394,7 @@
    "power-bi"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 264
  },
  {
@@ -3407,7 +3407,7 @@
    "tableau"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 265
  },
  {
@@ -3780,7 +3780,7 @@
    "stream-processing"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 294
  },
  {
@@ -3793,7 +3793,7 @@
    "iot-pipelines"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 295
  },
  {
@@ -3806,7 +3806,7 @@
    "kpi-metrics"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 296
  },
  {
@@ -4117,7 +4117,7 @@
    "probability-bayes"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 320
  },
  {
@@ -4130,7 +4130,7 @@
    "retention-churn"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 321
  },
  {
