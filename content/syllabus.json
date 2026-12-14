@@ -2966,7 +2966,7 @@
    "llm-evaluation"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 231
  },
  {
@@ -2979,7 +2979,7 @@
    "prompting-data"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 232
  },
  {
@@ -2992,7 +2992,7 @@
    "llm-fundamentals"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 233
  },
  {
@@ -3355,7 +3355,7 @@
    "snowflake"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 261
  },
  {
@@ -3368,7 +3368,7 @@
    "snowflake"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 262
  },
  {
@@ -3754,7 +3754,7 @@
    "cohort"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 292
  },
  {
@@ -3767,7 +3767,7 @@
    "forecasting"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 293
  },
  {
@@ -4077,7 +4077,7 @@
    "attribution"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 317
  },
  {
@@ -4090,7 +4090,7 @@
    "descriptive-stats"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 318
  },
  {
@@ -4103,7 +4103,7 @@
    "quasi-experiments"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 319
  },
  {
