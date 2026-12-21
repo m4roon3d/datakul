@@ -352,7 +352,7 @@ tableau-cert | Preparing for Tableau certification | I | tableau | cloud
 
 ## ds | Cloud machine learning
 sagemaker | Amazon SageMaker | I | model-deployment | cloud
-vertex-ai | Google Vertex AI | I | model-deployment | cloud
+vertex-ai | Google Vertex AI (now Gemini Enterprise Agent Platform) | I | model-deployment | cloud
 azure-ml | Azure Machine Learning | I | model-deployment | cloud
 
 ## ar | Cloud architecture

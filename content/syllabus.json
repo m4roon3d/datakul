@@ -3032,7 +3032,7 @@
    "llm-serving"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 236
  },
  {
@@ -3045,7 +3045,7 @@
    "file-ingestion"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 237
  },
  {
@@ -3420,12 +3420,12 @@
    "model-deployment"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 266
  },
  {
   "id": "vertex-ai",
-  "title": "Google Vertex AI",
+  "title": "Google Vertex AI (now Gemini Enterprise Agent Platform)",
   "track": "ds",
   "module": "Cloud machine learning",
   "level": "I",
@@ -3433,7 +3433,7 @@
    "model-deployment"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 267
  },
  {
@@ -3819,7 +3819,7 @@
    "anomaly-detection"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 297
  },
  {
@@ -3832,7 +3832,7 @@
    "integration-patterns"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 298
  },
  {
@@ -4143,7 +4143,7 @@
    "recommenders"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 322
  },
  {
@@ -4156,7 +4156,7 @@
    "ab-testing"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 323
  },
  {
@@ -4169,7 +4169,7 @@
    "embeddings"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 324
  },
  {
