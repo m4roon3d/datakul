@@ -3802,6 +3802,306 @@
     0
    ],
    "why": "Parquet is columnar, so naming 3 columns avoids reading the rest, and a filter on the clustering column lets Delta skip files. Sorting adds a shuffle, and converting to pandas pulls data to the driver."
+  },
+  {
+   "id": "dbx-294",
+   "d": "tune",
+   "q": "During a query, Spark finds that one side of a planned sort-merge join is only a few megabytes after filtering. Which feature can switch it to a broadcast join while the query runs?",
+   "opts": [
+    "Adaptive query execution, which re-plans using statistics from completed stages",
+    "Delta data skipping",
+    "The disk cache",
+    "Predictive optimization"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Adaptive query execution uses runtime statistics to re-plan later stages, including changing a sort-merge join to a broadcast join when one side turns out small. Data skipping and caching affect reads, not the join strategy."
+  },
+  {
+   "id": "dbx-295",
+   "d": "tune",
+   "q": "A DELETE removes a few hundred rows from a 2 TB Delta table and finishes quickly without rewriting the affected Parquet files. Which feature makes this possible?",
+   "opts": [
+    "Deletion vectors, which mark rows as deleted and leave the rewrite for later",
+    "VACUUM, which runs automatically after every DELETE",
+    "Z-ordering on the deleted column",
+    "Change data feed"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "With deletion vectors, Delta records which rows are removed instead of rewriting whole files at once. The files are rewritten later, for example by OPTIMIZE. VACUUM only removes files that are no longer referenced."
+  },
+  {
+   "id": "dbx-296",
+   "d": "tune",
+   "q": "On classic compute, where in the Spark UI do you see the plan of a DataFrame or SQL query with rows and time for each operator?",
+   "opts": [
+    "The SQL / DataFrame tab",
+    "The Environment tab",
+    "The Storage tab",
+    "The Executors tab's thread dump"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The SQL / DataFrame tab lists each query and shows its plan as a graph with metrics per operator, such as rows output and time spent. The Environment tab shows configuration, and Storage shows cached data."
+  },
+  {
+   "id": "dbx-297",
+   "d": "tune",
+   "q": "A Structured Streaming query's processing rate stays below its input rate for hours. What does this mean?",
+   "opts": [
+    "The query cannot keep up, so its backlog and latency keep growing",
+    "The query is idle and waiting for data",
+    "The checkpoint is corrupted",
+    "The query has switched to batch mode"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "If rows arrive faster than they are processed, the backlog grows. Check the query's progress metrics, then add compute, reduce work per row, or tune how much each micro-batch takes."
+  },
+  {
+   "id": "dbx-298",
+   "d": "cicd",
+   "q": "A notebook mixes reading, cleaning and writing in one long cell, and the team wants unit tests for the cleaning logic. What change helps most?",
+   "opts": [
+    "Move the cleaning into functions in a Python module that take and return DataFrames, and import them in the notebook",
+    "Add more print statements to the notebook",
+    "Run the notebook twice and compare outputs by eye",
+    "Copy the cell into a second notebook called tests"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Functions that take a DataFrame and return one can be tested with pytest on small sample data, without reading or writing real tables. The notebook then only wires the functions together."
+  },
+  {
+   "id": "dbx-299",
+   "d": "cicd",
+   "q": "A bundle's prod job needs a database password. Where should the password be kept?",
+   "opts": [
+    "In a Databricks secret scope (or the CI system's secret store), referenced by name rather than written in the bundle",
+    "As a plain value in databricks.yml committed to Git",
+    "In a notebook cell at the top of the job",
+    "In the job's description field"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Bundle files live in Git, so a password there is visible to anyone with access to the repository and its history. Keep it in a secret scope and read it at run time, for example with dbutils.secrets.get."
+  },
+  {
+   "id": "dbx-300",
+   "d": "cicd",
+   "q": "Where in a CI/CD pipeline should automated unit tests run?",
+   "opts": [
+    "On every pull request, before the change is merged and deployed",
+    "Only after deploying to production",
+    "Once a month on a schedule",
+    "Only on a developer's laptop before they go home"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Running tests on each pull request stops broken code before it reaches main, and the deployment steps run only after the checks pass. Testing only after a production deployment finds problems too late."
+  },
+  {
+   "id": "dbx-301",
+   "d": "gov",
+   "q": "Which statement about Unity Catalog volumes is right?",
+   "opts": [
+    "A managed volume stores files in the schema's managed storage, while an external volume registers an existing cloud storage path under an external location",
+    "Volumes can only hold Delta tables",
+    "External volumes copy their files into Databricks storage",
+    "Volumes have no permissions of their own"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Volumes govern non-tabular files. Managed volumes keep files in storage that Unity Catalog manages; external volumes point at an existing path governed by an external location. Both use privileges such as READ VOLUME and WRITE VOLUME."
+  },
+  {
+   "id": "dbx-302",
+   "d": "gov",
+   "q": "The email column of main.crm.customers should carry the governed tag pii so policies and searches can find it. Which statement adds it?",
+   "opts": [
+    "ALTER TABLE main.crm.customers ALTER COLUMN email SET TAGS ('pii' = 'email')",
+    "COMMENT ON COLUMN email IS 'pii'",
+    "GRANT pii ON COLUMN email TO account users",
+    "ALTER TABLE main.crm.customers ADD COLUMN pii STRING"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "SET TAGS attaches key-value tags to a column, and tag-based policies and catalog search can use them. A comment is free text that policies do not read."
+  },
+  {
+   "id": "dbx-303",
+   "d": "gov",
+   "q": "Who can create a Unity Catalog metastore for a region and assign it to workspaces?",
+   "opts": [
+    "An account admin",
+    "Any workspace user",
+    "The owner of a single table",
+    "Any user with SELECT on a catalog"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Metastores are account-level objects, so account admins create them and attach them to workspaces. Workspace users and table owners work inside a metastore but cannot create one."
+  },
+  {
+   "id": "dbx-304",
+   "d": "jobs",
+   "q": "A job defines a job parameter env with the value prod. Which tasks can read it?",
+   "opts": [
+    "Every task in the job, because job parameters are passed to all tasks",
+    "Only the first task",
+    "Only notebook tasks that declare it as a widget default",
+    "None, until it is copied into each task's settings"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Job parameters are pushed down to every task, so a notebook, Python or SQL task can read env without per-task settings. Task parameters, by contrast, belong to one task."
+  },
+  {
+   "id": "dbx-305",
+   "d": "jobs",
+   "q": "An on-call engineer must be able to start and cancel runs of a production job but must not change its settings. Which job permission fits?",
+   "opts": [
+    "CAN MANAGE RUN",
+    "CAN MANAGE",
+    "IS OWNER",
+    "CAN VIEW"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "CAN MANAGE RUN lets a user trigger and cancel runs and see results without editing the job. CAN MANAGE also allows changing settings, and CAN VIEW does not allow starting runs."
+  },
+  {
+   "id": "dbx-306",
+   "d": "jobs",
+   "q": "A company's existing scheduler must start a Databricks job and wait for the result. What is the usual way?",
+   "opts": [
+    "Call the Jobs API run-now endpoint (or the CLI), then check the run's state until it finishes",
+    "Copy the job's notebooks into the scheduler",
+    "Ask someone to press Run now in the UI",
+    "Give the scheduler a cluster's driver password"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The Jobs API starts a run and returns a run id, which the scheduler checks until the run ends. Many schedulers, such as Apache Airflow, have operators that do this for you."
+  },
+  {
+   "id": "dbx-307",
+   "d": "ingest",
+   "q": "A stream should pick up new data every 5 minutes instead of starting each micro-batch as soon as the previous one ends. Which trigger fits?",
+   "opts": [
+    "trigger(processingTime=\"5 minutes\")",
+    "trigger(availableNow=True)",
+    "trigger(once=False)",
+    "No trigger, because the default runs every 5 minutes"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A processing-time trigger starts a micro-batch at a fixed interval. availableNow processes what is there and stops, and the default starts the next micro-batch as soon as the previous one finishes."
+  },
+  {
+   "id": "dbx-308",
+   "d": "ingest",
+   "q": "Two different streaming queries were given the same checkpoint location. What is the problem?",
+   "opts": [
+    "Each query needs its own checkpoint, because sharing one mixes their progress and can lose or repeat data",
+    "Nothing, checkpoints are meant to be shared",
+    "Both queries will run twice as fast",
+    "The second query is automatically given a new location"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A checkpoint records one query's offsets and state. Two queries writing to it confuse each other's progress, so give every streaming query its own checkpoint location."
+  },
+  {
+   "id": "dbx-309",
+   "d": "ingest",
+   "q": "Thousands of scanned PDF files must be loaded into a table with their path, size, modification time and raw bytes. Which file format option fits?",
+   "opts": [
+    "binaryFile",
+    "csv",
+    "parquet",
+    "text"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "The binaryFile format reads each file as one row with its path, modification time, length and content. Text would split the bytes into lines, and csv and parquet expect structured data."
+  },
+  {
+   "id": "dbx-310",
+   "d": "transform",
+   "q": "Orders need a size column: small under 100, medium from 100 to 999, large at 1000 or more. Which PySpark expression does this?",
+   "opts": [
+    "when(col(\"amount\") < 100, \"small\").when(col(\"amount\") < 1000, \"medium\").otherwise(\"large\")",
+    "col(\"amount\").cast(\"string\")",
+    "lit(\"small\")",
+    "col(\"amount\").between(100, 999)"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "when checks conditions in order and otherwise gives the value when none match, like CASE WHEN in SQL. between returns only true or false."
+  },
+  {
+   "id": "dbx-311",
+   "d": "transform",
+   "q": "Which PySpark code returns total and average amount per region?",
+   "opts": [
+    "df.groupBy(\"region\").agg(sum(\"amount\"), avg(\"amount\"))",
+    "df.select(sum(\"amount\"), avg(\"amount\"))",
+    "df.orderBy(\"region\").sum(\"amount\")",
+    "df.withColumn(\"region\", sum(\"amount\"))"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "groupBy creates one group per region and agg computes several aggregates in one pass. Selecting the aggregates without groupBy gives a single total for the whole table."
+  },
+  {
+   "id": "dbx-312",
+   "d": "transform",
+   "q": "Two source systems each hold customer ids. You need every id from either system, with a flag showing whether it is in one or both. Which join fits?",
+   "opts": [
+    "A full outer join on customer id",
+    "An inner join",
+    "A left anti join",
+    "A cross join"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "A full outer join keeps rows from both sides, with nulls where there is no match, so the nulls show which system lacks the id. An inner join keeps only matches, and an anti join keeps only one side's unmatched rows."
+  },
+  {
+   "id": "dbx-313",
+   "d": "platform",
+   "q": "A data scientist wants popular machine learning libraries such as scikit-learn, XGBoost and MLflow already installed on their cluster. What should they choose?",
+   "opts": [
+    "Databricks Runtime for Machine Learning",
+    "The smallest standard runtime and install nothing",
+    "A SQL warehouse",
+    "Photon on a SQL warehouse"
+   ],
+   "ans": [
+    0
+   ],
+   "why": "Databricks Runtime ML comes with common machine learning libraries and MLflow ready to use, so there is less to install and fewer version clashes. SQL warehouses run SQL, not Python training code."
   }
  ]
 }
