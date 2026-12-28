@@ -1,0 +1,1361 @@
+{
+ "batch": 23,
+ "name": "Wave 2 week 10: LLM steps, training data and embedding pipelines, Azure Machine Learning, cloud security and networking for data platforms, telecom churn, ARPU and call detail records, and data strategy and data products",
+ "added": "2026-12-28",
+ "concepts": [
+  {
+   "id": "llm-pipelines-de",
+   "t": "de",
+   "title": "LLM-powered steps in data pipelines",
+   "mod": "Data engineering for AI",
+   "lv": "I",
+   "kw": "llm pipeline step ai functions ai_query ai_classify ai_extract ai_complete cortex sql enrichment batch inference classify tickets structured output json schema failonerror prompt version token budget",
+   "s": "Data pipelines now call language models as one step, to classify tickets, pull fields from text or summarise reviews. Treat that step like any other transform: typed output, tests, cost limits and a safe way to rerun it.",
+   "d": "Warehouses offer this inside SQL. Databricks has ai_query and task functions such as ai_classify and ai_extract; Snowflake has AI functions such as AI_COMPLETE, AI_CLASSIFY and AI_EXTRACT; you can also call a model API from Python. Ask for structured output with a fixed schema, so results land in typed columns. Model calls fail, so collect errors per row rather than failing the run: in Databricks, ai_query with failOnError set to false returns the error beside the response. Process only new or changed rows, and key results on a hash of input, prompt version and model, so a rerun does not pay twice. Store the prompt version and model name with every row. Before switching on, score a labelled sample of a few hundred rows and keep it as a regression test. Estimate cost as rows times tokens and set a budget alert. Keep personal data out of prompts unless policy allows it.",
+   "e": "A telecom firm tags support tickets into 12 reasons. Each ticket uses about 300 input and 20 output tokens. Running only the 15,000 new tickets each day uses 4.8 million tokens, while rerunning the full 400,000-ticket table daily would use 128 million.",
+   "c": "Why should an LLM step in a pipeline store the prompt version and model name with each output row?",
+   "i": "Interviewers ask how you would add sentiment or classification to a warehouse table with an LLM. Cover structured output, per-row errors, incremental runs, a labelled test set and a cost estimate.",
+   "r": [
+    "function-calling",
+    "llm-cost",
+    "incremental-loads"
+   ]
+  },
+  {
+   "id": "data-for-llm-training",
+   "t": "de",
+   "title": "Preparing data for LLM training and fine-tuning",
+   "mod": "Data engineering for AI",
+   "lv": "A",
+   "kw": "preparing data for fine-tuning prepare clean deduplicate fine-tuning data llm training data preparation minhash near-duplicate quality filter pii removal licence benchmark contamination instruction pairs jsonl dataset versioning",
+   "s": "Preparing data to train or fine-tune a language model means collecting text, removing duplicates and junk, stripping personal data, checking licences and formatting examples. For most fine-tunes, quality matters more than volume.",
+   "d": "For pretraining or continued training, pipelines read large text sets, fix encoding, detect language and drop boilerplate, spam and very short pages with quality filters. Exact duplicates go by hash and near-duplicates by MinHash with locality-sensitive hashing, because repeated text is memorised and wastes compute. Remove or mask personal data, record each source and its licence, and honour opt-outs. Remove benchmark questions from training data, or test scores look better than they are (contamination). For supervised fine-tuning, build instruction and answer pairs, usually as JSONL in the chat format the provider expects, and review a sample by hand. A few thousand clean, varied examples often beat a larger noisy set. Hold out an evaluation split that never enters training. Version every dataset with its filter settings, so a model can be traced to the exact data that made it.",
+   "e": "A team collects 120,000 support chats for fine-tuning. Removing duplicates drops 31,000, a length and language filter drops 14,000, and PII masking changes 22% of the rest. After review, 8,000 strong pairs train the model and 500 are held out for evaluation.",
+   "c": "What is benchmark contamination, and how would you prevent it when preparing training data?",
+   "i": "Interviewers ask how you would prepare data to fine-tune a model on company documents or chats. Cover deduplication, quality filters, PII removal, licences, a held-out set and dataset versioning.",
+   "r": [
+    "fine-tuning",
+    "data-quality",
+    "pii-handling"
+   ]
+  },
+  {
+   "id": "embedding-pipelines",
+   "t": "de",
+   "title": "Embedding pipelines and keeping vectors fresh",
+   "mod": "Data engineering for AI",
+   "lv": "I",
+   "kw": "embedding pipeline update embeddings when documents change keep vectors fresh vector index sync re-embed content hash stable chunk id deletes permission changes model upgrade second index freshness lag",
+   "s": "An embedding pipeline turns documents into chunks and vectors and keeps the vector index in step with the source. The hard parts are updates, deletes and changing the embedding model without breaking search.",
+   "d": "The flow is: read changed documents, clean and chunk them, embed each chunk, and upsert into the vector index with metadata such as source id, access groups and updated time. Give chunks stable ids built from the document id and position, and store a hash of each chunk's text, so unchanged chunks are not embedded again. Pick up changes with change data capture or an updated-at column. Deletes matter: when a document is removed or its permissions change, update its vectors at once, or search may return text a user should no longer see. Vectors from different embedding models cannot be mixed, so a model change means re-embedding everything into a new index, testing retrieval on a golden set, then switching traffic. Track freshness lag, failed chunks and embedding cost. Batch calls to the embedding API and retry with backoff on rate limits.",
+   "e": "A help centre has 40,000 articles split into 600,000 chunks, with 900 edits a day. Hashing chunks means about 2,500 changed chunks are embedded daily instead of all 600,000. A new embedding model needs one full run into a second index before the switch.",
+   "c": "Why do you need to re-embed every chunk when you change the embedding model?",
+   "i": "Interviewers ask how you keep a RAG index up to date as documents change. Cover change capture, stable chunk ids, content hashes, deletes and permission changes, and swapping models with a second index.",
+   "r": [
+    "vector-databases",
+    "chunking-strategies",
+    "cdc"
+   ]
+  },
+  {
+   "id": "azure-ml",
+   "t": "ds",
+   "title": "Azure Machine Learning",
+   "mod": "Cloud machine learning",
+   "lv": "I",
+   "kw": "azure machine learning azureml workspace sdk v2 azure-ai-ml cli v2 az ml compute cluster serverless compute command job sweep job pipeline job environment managed online endpoint batch endpoint mlflow registry",
+   "s": "Azure Machine Learning is Microsoft's managed service for training, tracking and deploying models. Generative AI apps and agents mostly live in Microsoft Foundry, while Azure Machine Learning remains the home of custom model training and MLOps.",
+   "d": "A workspace holds data assets, environments (an image plus packages), compute, jobs, models and endpoints. Compute instances are personal notebook machines; compute clusters and serverless compute scale out for jobs and back to zero. A command job runs a script, a sweep job tunes hyperparameters and a pipeline job chains components. Runs are tracked with MLflow. Models go to the workspace registry, or a shared registry used by dev and prod workspaces. Managed online endpoints serve live predictions; each holds deployments, and traffic can be split between them for a blue-green rollout. Batch endpoints score files in parallel. Use the Python SDK v2 (azure-ai-ml) and CLI v2 (az ml) with YAML: CLI v1 support ended on 30 September 2025 and SDK v1 support on 30 June 2026. Prompt flow is due to retire on 20 April 2027.",
+   "e": "An insurer retrains a claims model monthly in a pipeline job on a cluster that scales from 0 to 4 nodes. The new model joins a managed online endpoint as the green deployment with 10% of traffic, and moves to 100% after a week if its error is no worse.",
+   "c": "What is the difference between a managed online endpoint and a batch endpoint in Azure Machine Learning?",
+   "i": "Interviewers ask how you would train and deploy a model on Azure. Name the workspace, jobs on scalable compute, MLflow tracking, the registry and endpoints, and mention that SDK v1 code must move to v2.",
+   "r": [
+    "model-deployment",
+    "ml-pipelines",
+    "azure-data-services"
+   ]
+  },
+  {
+   "id": "cloud-security-data",
+   "t": "ar",
+   "title": "Cloud identity, access and encryption for data platforms",
+   "mod": "Cloud architecture",
+   "lv": "I",
+   "kw": "cloud identity access management iam role managed identity service account least privilege kms customer managed key key vault encryption at rest secrets manager audit logs cloudtrail short-lived credentials sso",
+   "s": "Securing a cloud data platform rests on three things: who can do what (identity and access), how data is protected (encryption and keys), and proof of what happened (audit logs). Most breaches come from loose permissions, not broken encryption.",
+   "d": "People sign in through one identity provider with single sign-on and multi-factor authentication. Pipelines run as machine identities: IAM roles on AWS, managed identities on Azure, service accounts on Google Cloud. Prefer their short-lived credentials to access keys pasted into code. Grant least privilege: a job that reads one bucket gets read on that bucket only, and access goes to groups, not people. Data is encrypted at rest by default; customer-managed keys in a key service (AWS KMS, Azure Key Vault, Cloud KMS) let you control rotation and cut off access by disabling a key. Encrypt in transit with TLS. Keep secrets such as database passwords in a secrets manager, never in notebooks or Git. Turn on audit logs (CloudTrail, Azure activity logs, Cloud Audit Logs) and send them to a separate, locked account. Review unused permissions every quarter.",
+   "e": "A bank's ingestion job used one access key with admin rights. Replacing it with a role that can read 3 buckets and write 1 cuts what a leaked credential could reach from 140 buckets to 4, and the role's credentials expire after an hour.",
+   "c": "Why are short-lived role credentials safer than long-lived access keys for a pipeline?",
+   "i": "Interviewers ask how you would secure a new data lake. Cover single sign-on, machine identities, least privilege through groups, customer-managed keys, secrets management and audit logs kept in a separate account.",
+   "r": [
+    "access-control",
+    "pii-handling",
+    "cloud-platforms"
+   ]
+  },
+  {
+   "id": "cloud-networking-data",
+   "t": "ar",
+   "title": "Networking for data platforms",
+   "mod": "Cloud architecture",
+   "lv": "I",
+   "kw": "cloud networking vpc vnet private subnet private endpoint privatelink private link gateway endpoint nat gateway egress firewall data transfer cost cidr ip range peering vpn direct connect expressroute exfiltration",
+   "s": "Data platforms move large volumes between storage, compute and outside systems, so network design affects security, cost and speed. The aims are private paths to services, controlled outbound traffic and enough IP addresses to grow.",
+   "d": "Compute runs in a virtual network (VPC on AWS and Google Cloud, VNet on Azure), split into subnets. Keep clusters in private subnets with no public addresses. Reach storage and warehouses through private endpoints (AWS PrivateLink, Azure Private Link, Private Service Connect) or gateway endpoints, so traffic stays off the internet and storage can refuse public access. Send outbound traffic through a NAT gateway or a firewall that allows only named destinations, which also limits data exfiltration. NAT processing charges and cross-region or cross-zone transfer can be a large hidden cost, so keep heavy traffic in one region and use gateway endpoints where offered. Reach on-premises systems through a VPN or a private line such as Direct Connect or ExpressRoute. Plan IP ranges (CIDR) generously and without overlap, because autoscaling clusters use many addresses and overlapping ranges block peering later.",
+   "e": "A Spark job reads 50 TB a month from S3 through a NAT gateway. At an example rate of $0.045 per GB processed, that is about $2,300 a month. An S3 gateway endpoint carries the same traffic privately with no processing charge.",
+   "c": "Why do data teams reach storage through a gateway or private endpoint instead of a NAT gateway?",
+   "i": "Interviewers ask how you would connect a data platform to storage, a warehouse and on-premises databases securely. Cover private subnets, private endpoints, controlled egress, transfer costs and IP planning.",
+   "r": [
+    "cloud-platforms",
+    "cloud-security-data",
+    "finops"
+   ]
+  },
+  {
+   "id": "telecom-churn",
+   "t": "da",
+   "title": "Telecom churn and ARPU",
+   "mod": "Domain pack: telecom, media and ads",
+   "lv": "I",
+   "kw": "telecom churn arpu average revenue per user prepaid postpaid recharge subscriber base mobile operator dual sim port-out mobile number portability inactivity window tariff retention offer",
+   "s": "Telecom analysts track churn, the share of subscribers who leave, and ARPU, average revenue per user. In prepaid markets such as India, churn is hard to see, because a customer may simply stop recharging rather than cancel.",
+   "d": "ARPU is service revenue divided by the average number of subscribers in the period, usually per month. It rises with tariff increases, a shift to postpaid or higher data use, and falls with cheap plans or many low-use SIMs. Postpaid churn is a clear event: a cancellation or a port-out through mobile number portability. Prepaid churn needs a rule, such as no recharge and no usage for 90 days, and the window chosen changes the number, so state it. Dual-SIM phones make it harder: a customer may keep your SIM as a backup but move spending elsewhere, so watch falling usage as well as exits. Useful churn features include recharge gaps, falling data use, complaints, dropped calls in their area and handset age. Report churn by segment and tenure, and pair it with ARPU, because losing low-value SIMs can raise ARPU while the base shrinks.",
+   "e": "An operator starts the month with 10.0 million subscribers and ends with 10.2 million, an average of 10.1 million. Service revenue is ₹202 crore, so ARPU is ₹200. If 300,000 prepaid users pass 90 days without a recharge, monthly churn is about 3%.",
+   "c": "How would you define churn for prepaid mobile customers who never formally cancel?",
+   "i": "Interviewers at telecom firms ask you to explain an ARPU change or define churn. Show the formula, the inactivity rule for prepaid, dual-SIM behaviour and views by segment.",
+   "r": [
+    "retention-churn",
+    "unit-economics",
+    "kpi-metrics"
+   ]
+  },
+  {
+   "id": "cdr-processing",
+   "t": "da",
+   "title": "Call detail record processing",
+   "mod": "Domain pack: telecom, media and ads",
+   "lv": "I",
+   "kw": "call detail record cdr processing mediation switch records rating charging billing partial records stitch long call data session roaming interconnect revenue assurance reconciliation telecom",
+   "s": "Call detail records (CDRs) are the rows a telecom network writes for every call, SMS and data session. Processing them feeds billing, network planning, fraud checks and analytics, at volumes of billions of rows a day.",
+   "d": "Switches and network elements write raw records in vendor formats. A mediation layer collects and decodes them, removes duplicates and joins partial records: a long call or data session is often cut into several records that must be stitched by a call reference. Rating then prices each event against the customer's plan, and charging deducts prepaid balance in real time. Records arrive late or out of order, so process by event time and allow a reprocessing window. Roaming and interconnect records are exchanged with partner operators and checked against their invoices. Revenue assurance compares counts and minutes across switch, mediation and billing, because each gap is lost or wrongly billed revenue. CDRs hold phone numbers, cell ids and times, which show where a person was, so limit access tightly, mask numbers for analytics and follow retention rules.",
+   "e": "A network produces 2 billion records a day. Mediation finds 0.4% duplicates and stitches 30 million partial data records. Revenue assurance sees switch minutes 0.3% above billed minutes and traces most of the gap to one switch whose files loaded late.",
+   "c": "Why must partial records for one long data session be stitched before rating?",
+   "i": "Interviewers at telecom firms ask how you would design a CDR pipeline or find leaking revenue. Cover mediation, deduplication, partial records, late data, reconciliation between systems and privacy.",
+   "r": [
+    "batch-stream",
+    "event-time",
+    "payment-reconciliation"
+   ]
+  },
+  {
+   "id": "data-strategy",
+   "t": "ar",
+   "title": "Writing a data strategy",
+   "mod": "Strategy and leadership",
+   "lv": "A",
+   "kw": "data strategy document business goals use cases scoring roadmap current state target state capability gaps operating model investment prioritisation value measures executive sponsor",
+   "s": "A data strategy explains how data will help the organisation meet its business goals over the next two or three years: which problems to solve first, what must be built or changed, and how success will be measured.",
+   "d": "Start from business goals, not technology: grow revenue in a segment, cut fraud losses, meet a regulation. Interview leaders to list the decisions and processes data could improve, then score each use case by value, feasibility and data readiness. Describe the current state honestly: sources, quality, platforms, skills and pain points. Set a target state across people, process, platform and governance, and list the gaps. Turn the gaps into a phased roadmap where each phase delivers a visible result, such as one domain's trusted dashboard in six months, rather than a long platform build with nothing to show. Name an executive sponsor, owners, the operating model and the budget. Define measures: outcomes such as reduced losses, and health measures such as data quality and adoption. Keep it short, a few pages and one roadmap picture, and review it every year.",
+   "e": "A lender lists 14 use cases. Collections prioritisation scores highest: an estimated ₹6 crore a year saved, data already in the warehouse, six months to deliver. A customer 360 scores lower because three source systems lack clean ids, so it moves to year two after an MDM project.",
+   "c": "Why should a data strategy start from business goals rather than from a choice of platform?",
+   "i": "Interviewers for lead and architect roles ask how you would write a data strategy for a new employer. Cover business goals, a current-state assessment, scored use cases, a phased roadmap, the operating model and measures.",
+   "r": [
+    "governance",
+    "data-products",
+    "de-leadership"
+   ]
+  },
+  {
+   "id": "data-products",
+   "t": "ar",
+   "title": "Data products and product thinking",
+   "mod": "Strategy and leadership",
+   "lv": "I",
+   "kw": "data product product thinking product owner consumers discoverable addressable trustworthy self-describing output port data contract freshness target adoption deprecation data as a product",
+   "s": "A data product is a dataset, model or API built and run for named consumers, with an owner, a contract, quality promises and documentation. Product thinking means judging it by whether people use and trust it, not by whether it shipped.",
+   "d": "The idea comes from data mesh, which treats data as a product, but it helps in any setup. A good data product is discoverable in the catalog, addressable at a stable name, trustworthy with stated freshness and quality targets, self-describing with schema and meaning, and secure with clear access rules. It has a product owner who knows its consumers, gathers their needs and keeps a roadmap. Its interface, such as a table, view or API, is versioned and covered by a data contract, so changes are announced and breaking changes go through a deprecation period. Measure adoption and trust: active users, queries, dependent dashboards and models, incidents and time to fix. Retire products nobody uses. Do not call every table a product; a product has consumers and an owner who answers for it.",
+   "e": "A retailer's customer 360 table has an owner, a contract and a 07:00 freshness target. Usage shows 40 dashboards and 3 models depend on it, while an older customer table gets 2 queries a month, so it is deprecated with 60 days' notice.",
+   "c": "What makes a dataset a data product rather than just a table in the warehouse?",
+   "i": "Interviewers ask what a data product is and how you would know it is working. Name the owner, consumers, contract, quality targets and catalog entry, and measure adoption and trust.",
+   "r": [
+    "data-mesh",
+    "data-contracts",
+    "data-catalog"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "r": [
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "ecom"
+   ],
+   "c": "llm-pipelines-de",
+   "tg": [
+    "sql",
+    "databricks"
+   ],
+   "q": "How would you add an LLM classification step to a nightly pipeline over customer reviews?",
+   "p": [
+    {
+     "t": "Structured output into typed columns",
+     "k": [
+      "structured output",
+      "json schema",
+      "fixed schema"
+     ]
+    },
+    {
+     "t": "Process only new or changed rows",
+     "k": [
+      "new or changed",
+      "incremental"
+     ]
+    },
+    {
+     "t": "Handle errors per row",
+     "k": [
+      "failonerror",
+      "error column",
+      "per-row error"
+     ]
+    },
+    {
+     "t": "Store prompt version and model",
+     "k": [
+      "prompt version",
+      "model name"
+     ]
+    },
+    {
+     "t": "Test on a labelled sample",
+     "k": [
+      "labelled sample",
+      "golden set",
+      "regression test"
+     ]
+    }
+   ],
+   "a": "I'd use the warehouse AI function, such as ai_query in Databricks, with structured output against a fixed schema, so labels land in typed columns. The step reads only new or changed reviews, as an incremental load keyed on review id and a hash of the text. I'd set failOnError to false so one bad row is logged in an error column, not a failed run. Each row stores the prompt version and model name. Before launch I'd score a labelled sample of 300 reviews and keep it as a regression test."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "llm-pipelines-de",
+   "tg": [
+    "sql",
+    "machine learning"
+   ],
+   "q": "Your LLM enrichment step costs three times its budget, and some outputs changed after a model update. What do you do?",
+   "p": [
+    {
+     "t": "Measure tokens per row and trim the prompt",
+     "k": [
+      "tokens per row",
+      "shorter prompt",
+      "trim"
+     ]
+    },
+    {
+     "t": "Cache results on an input hash",
+     "k": [
+      "hash",
+      "cache"
+     ]
+    },
+    {
+     "t": "Route easy rows to a smaller model",
+     "k": [
+      "smaller model",
+      "cheaper model"
+     ]
+    },
+    {
+     "t": "Pin the model version and rerun tests",
+     "k": [
+      "pin",
+      "model version"
+     ]
+    },
+    {
+     "t": "Set a budget alert",
+     "k": [
+      "budget alert",
+      "spend alert",
+      "cost alert"
+     ]
+    }
+   ],
+   "a": "First I'd measure tokens per row: often the prompt repeats long instructions or sends whole documents, so a shorter prompt helps. I'd add a cache keyed on a hash of input, prompt version and model, so reruns don't pay again. Easy rows can go to a smaller model, with the large one kept for low-confidence cases. For the changed outputs, I'd pin the model version where the platform allows and rerun our labelled test set before any upgrade. Finally, a daily budget alert on spend."
+  },
+  {
+   "r": [
+    "de",
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "data-for-llm-training",
+   "tg": [
+    "python",
+    "spark",
+    "machine learning"
+   ],
+   "q": "You have 5 million web pages to use for continued pretraining. How would you clean them?",
+   "p": [
+    {
+     "t": "Language and quality filters",
+     "k": [
+      "language detection",
+      "quality filter",
+      "boilerplate"
+     ]
+    },
+    {
+     "t": "Exact and near-duplicate removal",
+     "k": [
+      "minhash",
+      "near-duplicate",
+      "exact duplicate"
+     ]
+    },
+    {
+     "t": "Remove personal data",
+     "k": [
+      "pii",
+      "personal data"
+     ]
+    },
+    {
+     "t": "Record sources and licences",
+     "k": [
+      "licence",
+      "license",
+      "opt-out"
+     ]
+    },
+    {
+     "t": "Remove benchmark overlap",
+     "k": [
+      "contamination",
+      "benchmark"
+     ]
+    }
+   ],
+   "a": "I'd fix encoding, then run language detection and quality filters that drop boilerplate, spam and very short pages. Exact duplicates go by hash, then near-duplicates with MinHash and LSH in Spark. I'd mask PII such as emails and phone numbers. Every page keeps its source and licence, and sites that opted out are removed. Last, I'd check for overlap with the benchmark sets we evaluate on, to avoid contamination, and version the dataset with its filter settings."
+  },
+  {
+   "r": [
+    "ds",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "saas"
+   ],
+   "c": "data-for-llm-training",
+   "tg": [
+    "python",
+    "machine learning"
+   ],
+   "q": "How would you build a dataset to fine-tune a model on your company's support chats?",
+   "p": [
+    {
+     "t": "Select resolved, well-rated chats",
+     "k": [
+      "resolved",
+      "csat",
+      "rating"
+     ]
+    },
+    {
+     "t": "Mask customer personal data",
+     "k": [
+      "mask",
+      "pii"
+     ]
+    },
+    {
+     "t": "Format as instruction and answer pairs",
+     "k": [
+      "jsonl",
+      "chat format",
+      "instruction"
+     ]
+    },
+    {
+     "t": "Hold out an evaluation split",
+     "k": [
+      "held out",
+      "hold out",
+      "evaluation split"
+     ]
+    },
+    {
+     "t": "Review a sample by hand",
+     "k": [
+      "by hand",
+      "manual review",
+      "review a sample"
+     ]
+    }
+   ],
+   "a": "I'd pick chats that were resolved and rated well, say CSAT 4 or 5, so the model learns good answers. Names, phone numbers and account ids are masked as PII. Each chat becomes JSONL in the provider's chat format, with customer turns as the instruction and agent turns as the answer. I'd remove near-duplicates, hold out 5% as an evaluation split, and review a sample by hand before training."
+  },
+  {
+   "r": [
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "saas"
+   ],
+   "c": "embedding-pipelines",
+   "tg": [
+    "python",
+    "api"
+   ],
+   "q": "How would you keep a vector index in sync with a document store that changes every day?",
+   "p": [
+    {
+     "t": "Capture changes with CDC or an updated timestamp",
+     "k": [
+      "change data capture",
+      "cdc",
+      "updated_at",
+      "updated-at"
+     ]
+    },
+    {
+     "t": "Stable chunk ids and content hashes",
+     "k": [
+      "chunk id",
+      "hash"
+     ]
+    },
+    {
+     "t": "Handle deletes and permission changes",
+     "k": [
+      "delete",
+      "permission"
+     ]
+    },
+    {
+     "t": "Upsert vectors with metadata",
+     "k": [
+      "upsert",
+      "metadata"
+     ]
+    },
+    {
+     "t": "Monitor freshness lag",
+     "k": [
+      "freshness",
+      "lag"
+     ]
+    }
+   ],
+   "a": "I'd capture changes with CDC from the document store, or an updated_at column if that's all we have. Each chunk gets a stable chunk id from document id and position, plus a hash of its text, so only changed chunks are embedded. New vectors are upserted with metadata: source id, access groups and updated time. When a document is deleted or its permission changes, its vectors are removed or updated at once. I'd monitor freshness lag and failed chunks on a dashboard."
+  },
+  {
+   "r": [
+    "de",
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "embedding-pipelines",
+   "tg": [
+    "machine learning",
+    "python"
+   ],
+   "q": "Your team wants to switch to a better embedding model. How do you roll it out?",
+   "p": [
+    {
+     "t": "Vectors from two models cannot be mixed",
+     "k": [
+      "re-embed",
+      "not comparable",
+      "cannot be mixed"
+     ]
+    },
+    {
+     "t": "Build a second index",
+     "k": [
+      "second index",
+      "new index",
+      "parallel index"
+     ]
+    },
+    {
+     "t": "Compare on a golden set",
+     "k": [
+      "golden set",
+      "recall@",
+      "retrieval metric"
+     ]
+    },
+    {
+     "t": "Switch with a way back",
+     "k": [
+      "alias",
+      "rollback",
+      "roll back"
+     ]
+    },
+    {
+     "t": "Estimate the backfill",
+     "k": [
+      "backfill",
+      "embedding cost"
+     ]
+    }
+   ],
+   "a": "Vectors from two models cannot be mixed, so I'd re-embed every chunk. First I'd estimate the backfill: chunk count, embedding cost and API rate limits. The new vectors go into a second index while the old one keeps serving. I'd compare both on our golden set of questions using recall@10. If the new one wins, I'd point an alias at it and keep the old index for a week so we can roll back."
+  },
+  {
+   "r": [
+    "ds",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "azure-ml",
+   "tg": [
+    "azure",
+    "mlops"
+   ],
+   "q": "Walk through training and deploying a model with Azure Machine Learning.",
+   "p": [
+    {
+     "t": "Workspace with a data asset and environment",
+     "k": [
+      "workspace",
+      "environment",
+      "data asset"
+     ]
+    },
+    {
+     "t": "Job on scalable compute",
+     "k": [
+      "compute cluster",
+      "serverless",
+      "command job"
+     ]
+    },
+    {
+     "t": "Track runs with MLflow",
+     "k": [
+      "mlflow",
+      "log metrics"
+     ]
+    },
+    {
+     "t": "Register the model",
+     "k": [
+      "registry",
+      "register"
+     ]
+    },
+    {
+     "t": "Managed online endpoint with a traffic split",
+     "k": [
+      "online endpoint",
+      "traffic",
+      "blue-green"
+     ]
+    }
+   ],
+   "a": "In the workspace I'd define a data asset for the training table and an environment with our packages. A command job runs the training script on a compute cluster that scales to zero. The script uses MLflow to log metrics and the model. I'd register the best model in the registry, then deploy it to a managed online endpoint as a new deployment with 10% of traffic, a blue-green rollout. Everything is written as YAML with SDK v2 so CI can run it."
+  },
+  {
+   "r": [
+    "ds",
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "fin"
+   ],
+   "c": "azure-ml",
+   "tg": [
+    "azure",
+    "mlops",
+    "python"
+   ],
+   "q": "Your team still has Azure Machine Learning code written with SDK v1. What would you do and why?",
+   "p": [
+    {
+     "t": "SDK v1 support has ended",
+     "k": [
+      "end of support",
+      "june 2026",
+      "unsupported"
+     ]
+    },
+    {
+     "t": "Move to SDK v2 or CLI v2",
+     "k": [
+      "sdk v2",
+      "azure-ai-ml",
+      "cli v2"
+     ]
+    },
+    {
+     "t": "Rewrite pipelines as YAML components",
+     "k": [
+      "component",
+      "yaml"
+     ]
+    },
+    {
+     "t": "Check results match after migrating",
+     "k": [
+      "same metrics",
+      "match",
+      "side by side"
+     ]
+    },
+    {
+     "t": "Plan by priority",
+     "k": [
+      "inventory",
+      "production first",
+      "priority"
+     ]
+    }
+   ],
+   "a": "SDK v1 reached end of support on 30 June 2026, so the code may break with no fix and gets no security updates. I'd make an inventory of scripts and pipelines and put production first. Code moves to SDK v2, the azure-ai-ml package, or CLI v2. Pipelines are rewritten as components defined in YAML, and runs log with MLflow. For each migrated job I'd check that results match the old run, the same metrics on the same data, before switching the schedule."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "fin"
+   ],
+   "c": "cloud-security-data",
+   "tg": [
+    "aws",
+    "governance"
+   ],
+   "q": "How would you secure access to a new data lake on a cloud platform?",
+   "p": [
+    {
+     "t": "Single sign-on with MFA for people",
+     "k": [
+      "single sign-on",
+      "sso",
+      "mfa"
+     ]
+    },
+    {
+     "t": "Machine identities instead of keys",
+     "k": [
+      "iam role",
+      "managed identity",
+      "service account"
+     ]
+    },
+    {
+     "t": "Least privilege through groups",
+     "k": [
+      "least privilege",
+      "group"
+     ]
+    },
+    {
+     "t": "Encryption with managed keys",
+     "k": [
+      "kms",
+      "customer-managed key",
+      "encrypt"
+     ]
+    },
+    {
+     "t": "Audit logs in a separate account",
+     "k": [
+      "audit log",
+      "cloudtrail"
+     ]
+    }
+   ],
+   "a": "People sign in through single sign-on with MFA, and their access comes from group membership. Pipelines run as an IAM role or managed identity, never with access keys in code. Each role gets least privilege: read on the buckets it needs, write only to its own zone. Data is encrypted at rest with a customer-managed key in KMS, and in transit with TLS. Secrets go in a secrets manager. CloudTrail audit logs go to a separate locked account, and we review unused permissions quarterly."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "cloud-security-data",
+   "tg": [
+    "aws",
+    "azure"
+   ],
+   "q": "An access key used by a pipeline was found in a public Git repository. What do you do?",
+   "p": [
+    {
+     "t": "Revoke the key at once",
+     "k": [
+      "revoke",
+      "rotate",
+      "deactivate"
+     ]
+    },
+    {
+     "t": "Check audit logs for its use",
+     "k": [
+      "audit log",
+      "cloudtrail"
+     ]
+    },
+    {
+     "t": "Treat exposure as an incident and notify",
+     "k": [
+      "notify",
+      "incident"
+     ]
+    },
+    {
+     "t": "Replace it with short-lived role credentials",
+     "k": [
+      "short-lived",
+      "managed identity",
+      "role"
+     ]
+    },
+    {
+     "t": "Add secret scanning",
+     "k": [
+      "secret scanning",
+      "pre-commit",
+      "scanner"
+     ]
+    }
+   ],
+   "a": "First I'd revoke the key at once, before investigating, because bots scan public repositories within minutes. Then I'd read the audit logs, CloudTrail for example, to see what it accessed since the commit. If data was read, it becomes a security incident and we notify the right people, including regulators where rules require it. The pipeline moves to a short-lived role so there is no key to leak, and we add secret scanning in pre-commit hooks and CI."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "cloud-networking-data",
+   "tg": [
+    "aws",
+    "azure"
+   ],
+   "q": "How would you design the network for a Spark platform that reads cloud storage and an on-premises database?",
+   "p": [
+    {
+     "t": "Private subnets with no public IPs",
+     "k": [
+      "private subnet",
+      "no public ip"
+     ]
+    },
+    {
+     "t": "Private or gateway endpoints for storage",
+     "k": [
+      "private endpoint",
+      "gateway endpoint",
+      "privatelink"
+     ]
+    },
+    {
+     "t": "VPN or private line to on-premises",
+     "k": [
+      "vpn",
+      "direct connect",
+      "expressroute"
+     ]
+    },
+    {
+     "t": "Controlled outbound traffic",
+     "k": [
+      "nat",
+      "firewall",
+      "egress"
+     ]
+    },
+    {
+     "t": "Non-overlapping IP ranges with room to grow",
+     "k": [
+      "cidr",
+      "overlap",
+      "ip range"
+     ]
+    }
+   ],
+   "a": "Clusters run in private subnets with no public IP. Storage is reached through a gateway endpoint or private endpoint, so traffic stays private and the bucket can refuse public access. The on-premises database is reached over a VPN at first, moving to Direct Connect or ExpressRoute when volumes grow. Outbound internet traffic goes through a firewall that allows named destinations only. I'd choose CIDR ranges with plenty of room and no overlap with on-premises networks."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "cloud-networking-data",
+   "tg": [
+    "aws"
+   ],
+   "q": "Your cloud bill shows a large data transfer charge from the data platform. How would you investigate and reduce it?",
+   "p": [
+    {
+     "t": "Break the bill down by usage type",
+     "k": [
+      "usage type",
+      "cost explorer",
+      "cost report"
+     ]
+    },
+    {
+     "t": "Check NAT gateway processing",
+     "k": [
+      "nat gateway",
+      "nat"
+     ]
+    },
+    {
+     "t": "Find cross-region or cross-zone traffic",
+     "k": [
+      "cross-region",
+      "cross-zone",
+      "availability zone"
+     ]
+    },
+    {
+     "t": "Use gateway or private endpoints",
+     "k": [
+      "gateway endpoint",
+      "private endpoint"
+     ]
+    },
+    {
+     "t": "Keep compute next to its data",
+     "k": [
+      "same region",
+      "co-locate",
+      "next to the data"
+     ]
+    }
+   ],
+   "a": "I'd break the bill down by usage type in Cost Explorer or the cost report, then match it with flow logs. Common causes are NAT gateway processing charges for storage reads, cross-region copies, and cross-zone traffic between clusters and databases. Storage traffic can move to a gateway endpoint or private endpoint. Jobs should run in the same region as their data, with replicas only where there's a reason. I'd add a monthly budget alert on transfer costs."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "telecom-churn",
+   "tg": [
+    "sql",
+    "statistics"
+   ],
+   "q": "ARPU rose 8% this quarter but revenue rose only 2%. How would you explain it?",
+   "p": [
+    {
+     "t": "ARPU is revenue divided by average subscribers",
+     "k": [
+      "average subscriber",
+      "divided by"
+     ]
+    },
+    {
+     "t": "The subscriber base shrank",
+     "k": [
+      "base shrank",
+      "fewer subscribers",
+      "subscriber base"
+     ]
+    },
+    {
+     "t": "Low-value SIMs left, changing the mix",
+     "k": [
+      "low-value",
+      "mix"
+     ]
+    },
+    {
+     "t": "Tariff or plan changes",
+     "k": [
+      "tariff",
+      "price rise"
+     ]
+    },
+    {
+     "t": "Break it down by segment",
+     "k": [
+      "segment",
+      "prepaid and postpaid",
+      "circle"
+     ]
+    }
+   ],
+   "a": "ARPU is revenue divided by average subscribers, so if revenue grew 2% and ARPU 8%, the subscriber base shrank by about 5 to 6%. The likely story is mix: low-value SIMs, such as secondary dual-SIM lines, stopped recharging and dropped out, while heavier users stayed. A tariff rise could add to it. I'd split by segment, prepaid and postpaid, and by region, to see where the drop happened."
+  },
+  {
+   "r": [
+    "da",
+    "ds"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "telecom-churn",
+   "tg": [
+    "sql",
+    "machine learning"
+   ],
+   "q": "How would you build a churn early-warning model for prepaid mobile users?",
+   "p": [
+    {
+     "t": "Define churn with an inactivity window",
+     "k": [
+      "90 days",
+      "inactivity",
+      "no recharge"
+     ]
+    },
+    {
+     "t": "Recharge and usage trend features",
+     "k": [
+      "recharge gap",
+      "usage trend",
+      "falling data"
+     ]
+    },
+    {
+     "t": "Network quality signals",
+     "k": [
+      "dropped call",
+      "network complaint",
+      "network quality"
+     ]
+    },
+    {
+     "t": "Split by time",
+     "k": [
+      "split by time",
+      "time-based split",
+      "out-of-time"
+     ]
+    },
+    {
+     "t": "Target offers and measure with a control group",
+     "k": [
+      "control group",
+      "holdout",
+      "retention offer"
+     ]
+    }
+   ],
+   "a": "I'd define churn as no recharge and no usage for 90 days, and predict it 30 days ahead. Features include the recharge gap against the user's usual cycle, usage trend such as falling data use, dropped call rate in their area and complaints. Training uses a split by time, so the model is tested on a later month. Scores rank users by expected value lost, and a retention offer goes to the top band, with a control group to measure real saves."
+  },
+  {
+   "r": [
+    "de",
+    "da"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "cdr-processing",
+   "tg": [
+    "spark",
+    "kafka"
+   ],
+   "q": "Design a pipeline that processes call detail records for billing and analytics.",
+   "p": [
+    {
+     "t": "Collect and decode through mediation",
+     "k": [
+      "mediation",
+      "decode"
+     ]
+    },
+    {
+     "t": "Remove duplicates",
+     "k": [
+      "dedup",
+      "duplicate"
+     ]
+    },
+    {
+     "t": "Stitch partial records",
+     "k": [
+      "partial record",
+      "stitch"
+     ]
+    },
+    {
+     "t": "Event time and late records",
+     "k": [
+      "event time",
+      "late"
+     ]
+    },
+    {
+     "t": "Mask numbers for analytics",
+     "k": [
+      "mask",
+      "keyed hash",
+      "privacy"
+     ]
+    }
+   ],
+   "a": "Files and streams from switches land in Kafka, and a mediation step decodes each vendor format into one schema. I'd dedup on a record key, then stitch partial records of long calls and sessions by call reference. Processing uses event time with a window for late records, and writes are idempotent so reruns are safe. Rated records go to billing. For analytics I'd mask phone numbers with a keyed hash and keep cell locations coarse."
+  },
+  {
+   "r": [
+    "da"
+   ],
+   "l": "s",
+   "d": [
+    "any"
+   ],
+   "c": "cdr-processing",
+   "tg": [
+    "sql"
+   ],
+   "q": "Billed minutes are 0.5% lower than switch minutes. How would you investigate the gap?",
+   "p": [
+    {
+     "t": "Reconcile stage by stage",
+     "k": [
+      "stage by stage",
+      "each stage"
+     ]
+    },
+    {
+     "t": "Break down by switch, date and record type",
+     "k": [
+      "by switch",
+      "by date",
+      "record type"
+     ]
+    },
+    {
+     "t": "Look for late or missing files",
+     "k": [
+      "late file",
+      "missing file",
+      "file sequence"
+     ]
+    },
+    {
+     "t": "Check rejected or unrated records",
+     "k": [
+      "rejected",
+      "unrated",
+      "error queue"
+     ]
+    },
+    {
+     "t": "Size the revenue impact and re-rate",
+     "k": [
+      "revenue impact",
+      "re-rate",
+      "rerate"
+     ]
+    }
+   ],
+   "a": "I'd reconcile stage by stage: switch to mediation, mediation to rating, rating to billing, to find where minutes drop. Then I'd break the gap down by switch, by date and by record type. Common causes are a late file or a gap in the file sequence, rejected records stuck in an error queue, or unrated calls with an unknown plan. I'd size the revenue impact, re-rate what can still be billed, and add a daily check per stage."
+  },
+  {
+   "r": [
+    "ar"
+   ],
+   "l": "s",
+   "d": [
+    "fin"
+   ],
+   "c": "data-strategy",
+   "tg": [
+    "governance"
+   ],
+   "q": "You join a company as head of data and are asked for a data strategy within 90 days. How do you go about it?",
+   "p": [
+    {
+     "t": "Start from business goals with leaders",
+     "k": [
+      "business goal",
+      "interview"
+     ]
+    },
+    {
+     "t": "Assess the current state",
+     "k": [
+      "current state",
+      "pain point"
+     ]
+    },
+    {
+     "t": "Score use cases by value and feasibility",
+     "k": [
+      "use case",
+      "feasibility"
+     ]
+    },
+    {
+     "t": "Phased roadmap with an early win",
+     "k": [
+      "roadmap",
+      "quick win",
+      "phase"
+     ]
+    },
+    {
+     "t": "Operating model and measures",
+     "k": [
+      "operating model",
+      "measure"
+     ]
+    }
+   ],
+   "a": "In the first month I'd interview leaders to understand business goals and the decisions they struggle with. In parallel I'd assess the current state: sources, quality, platforms, skills and pain points. I'd list use cases and score them by value, feasibility and data readiness. Month three produces a phased roadmap with a quick win in the first six months, plus the operating model, budget and the measures we will report, such as losses avoided and adoption."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "data-strategy",
+   "tg": [
+    "governance"
+   ],
+   "q": "A data strategy was written two years ago, but little changed. What might have gone wrong?",
+   "p": [
+    {
+     "t": "No sponsor or link to business goals",
+     "k": [
+      "sponsor",
+      "business goal"
+     ]
+    },
+    {
+     "t": "Platform-first with no early value",
+     "k": [
+      "platform-first",
+      "big bang",
+      "no early"
+     ]
+    },
+    {
+     "t": "No owners or budget",
+     "k": [
+      "owner",
+      "budget"
+     ]
+    },
+    {
+     "t": "Progress not measured",
+     "k": [
+      "measure",
+      "kpi",
+      "metric"
+     ]
+    },
+    {
+     "t": "Never reviewed",
+     "k": [
+      "review",
+      "yearly",
+      "annual"
+     ]
+    }
+   ],
+   "a": "Often there was no executive sponsor and it wasn't tied to a business goal, so it lost priority. Many are platform-first: a big bang build that shows no early value, and patience runs out. Actions had no owner or budget. Nobody tracked measures, so no one could show progress. And it wasn't reviewed yearly as the business changed. I'd fix each of these when rewriting it."
+  },
+  {
+   "r": [
+    "ar",
+    "de"
+   ],
+   "l": "m",
+   "d": [
+    "any"
+   ],
+   "c": "data-products",
+   "tg": [
+    "governance"
+   ],
+   "q": "What turns a dataset into a data product?",
+   "p": [
+    {
+     "t": "A named owner and known consumers",
+     "k": [
+      "owner",
+      "consumer"
+     ]
+    },
+    {
+     "t": "A contract and versioned interface",
+     "k": [
+      "contract",
+      "versioned"
+     ]
+    },
+    {
+     "t": "Quality and freshness targets",
+     "k": [
+      "freshness",
+      "sla",
+      "quality target"
+     ]
+    },
+    {
+     "t": "Discoverable in the catalog with documentation",
+     "k": [
+      "catalog",
+      "documentation",
+      "discoverable"
+     ]
+    },
+    {
+     "t": "Measured by adoption",
+     "k": [
+      "adoption",
+      "active users",
+      "usage"
+     ]
+    }
+   ],
+   "a": "It needs an owner who knows its consumers and answers for it. It has a versioned interface and a data contract, so schema changes are announced. It states freshness and quality targets, such as ready by 07:00 with no null ids. It's discoverable in the catalog, with documentation of what each column means. And its success is measured by adoption: active users, dependent dashboards and incidents."
+  },
+  {
+   "r": [
+    "ar"
+   ],
+   "l": "s",
+   "d": [
+    "saas"
+   ],
+   "c": "data-products",
+   "tg": [
+    "governance",
+    "data modeling"
+   ],
+   "q": "As a data product owner, how would you decide what to build next and what to retire?",
+   "p": [
+    {
+     "t": "Talk to consumers",
+     "k": [
+      "consumer",
+      "feedback",
+      "user research"
+     ]
+    },
+    {
+     "t": "Use query logs to see real usage",
+     "k": [
+      "query log",
+      "usage data",
+      "access log"
+     ]
+    },
+    {
+     "t": "Rank by value against effort",
+     "k": [
+      "effort",
+      "value"
+     ]
+    },
+    {
+     "t": "Deprecate unused products with notice",
+     "k": [
+      "deprecat",
+      "notice",
+      "sunset"
+     ]
+    },
+    {
+     "t": "Track incidents and time to fix",
+     "k": [
+      "incident",
+      "time to fix"
+     ]
+    }
+   ],
+   "a": "I'd talk to consumers every quarter and collect feedback on what's missing or confusing. Query logs show real usage data: which tables, columns and dashboards are used. I'd rank requests by value to the business against effort. Products with no usage are deprecated with 60 days' notice and a named replacement. I'd also track incidents and time to fix, because trust matters as much as features."
+  }
+ ],
+ "searchChecks": [
+  [
+   "classify text with an llm inside a sql pipeline",
+   "llm-pipelines-de"
+  ],
+  [
+   "how to clean data before fine-tuning an llm",
+   "data-for-llm-training"
+  ],
+  [
+   "how to update embeddings when documents change",
+   "embedding-pipelines"
+  ],
+  [
+   "azureml sdk v2 managed online endpoint",
+   "azure-ml"
+  ],
+  [
+   "least privilege iam roles and kms keys for a data lake",
+   "cloud-security-data"
+  ],
+  [
+   "private endpoint and nat gateway costs for spark",
+   "cloud-networking-data"
+  ],
+  [
+   "how is arpu calculated for prepaid mobile",
+   "telecom-churn"
+  ],
+  [
+   "what is a cdr in telecom",
+   "cdr-processing"
+  ],
+  [
+   "how to write a data strategy document",
+   "data-strategy"
+  ],
+  [
+   "what is a data product owner",
+   "data-products"
+  ]
+ ]
+}

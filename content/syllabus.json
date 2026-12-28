@@ -3058,7 +3058,7 @@
    "function-calling"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 238
  },
  {
@@ -3071,7 +3071,7 @@
    "data-quality"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 239
  },
  {
@@ -3084,7 +3084,7 @@
    "vector-databases"
   ],
   "pack": "genai",
-  "status": "new",
+  "status": "existing",
   "order": 240
  },
  {
@@ -3446,7 +3446,7 @@
    "model-deployment"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 268
  },
  {
@@ -3459,7 +3459,7 @@
    "access-control"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 269
  },
  {
@@ -3472,7 +3472,7 @@
    "cloud-platforms"
   ],
   "pack": "cloud",
-  "status": "new",
+  "status": "existing",
   "order": 270
  },
  {
@@ -3845,7 +3845,7 @@
    "retention-churn"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 299
  },
  {
@@ -3858,7 +3858,7 @@
    "batch-stream"
   ],
   "pack": "industry",
-  "status": "new",
+  "status": "existing",
   "order": 300
  },
  {
@@ -4182,7 +4182,7 @@
    "governance"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 325
  },
  {
@@ -4195,7 +4195,7 @@
    "data-mesh"
   ],
   "pack": "advanced",
-  "status": "new",
+  "status": "existing",
   "order": 326
  },
  {
